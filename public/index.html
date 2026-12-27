@@ -8,8 +8,20 @@
 <meta property="og:title" content="Overlap: Better than When2Meet">
 <meta property="og:description" content="Group scheduling in 15-minute steps, with calendar import and ranked best times.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0B8A7A">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Ccircle cx='22' cy='12' r='11' fill='%23E39B2F'/%3E%3Ccircle cx='12' cy='12' r='11' fill='%230B8A7A'/%3E%3Cpath d='M17 2.2a11 11 0 0 1 0 19.6a11 11 0 0 1 0-19.6z' fill='%23111820'/%3E%3C/svg%3E">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F4F6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C1015">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-title" content="Overlap">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+/* Apply the saved theme before the page paints, so a dark-mode choice never flashes light. */
+try { const p = JSON.parse(localStorage.getItem('overlap.prefs.v1') || '{}') || {}, r = document.documentElement; if (p.theme === 'light' || p.theme === 'dark') r.dataset.theme = p.theme; if (p.motion === 'reduce') r.dataset.motion = 'reduce'; } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -110,7 +122,8 @@ p { margin: 0; }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); }
 .btn.sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
-.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn[disabled], .seg button[disabled] { opacity: .45; cursor: not-allowed; }
+.input[disabled] { opacity: .6; cursor: not-allowed; }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
 .wrap { max-width: 1440px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 64px; }
@@ -368,9 +381,64 @@ details.how ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: va
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- App bar on small screens, skip link ---------- */
+.mode-chip.off { background: var(--maybe-soft); color: var(--ink); }
+.bar .ib { color: var(--ink-2); width: 36px; height: 36px; }
+.bar .ib:hover { background: var(--surface-2); }
+.bar .ib svg { width: 18px; height: 18px; }
+.newlbl-s { display: none; }
+@media (max-width: 560px) { .tzchip { display: none; } }
+@media (max-width: 440px) { .newlbl { display: none; } .newlbl-s { display: inline; } .bar-in { gap: 8px; } .brand-word { font-size: 20px; } .mode-chip { max-width: 30vw; overflow: hidden; text-overflow: ellipsis; } }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 100; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+.skip:focus { top: 10px; }
+@media (pointer: coarse) { .ib { width: 38px; height: 38px; } }
+
+/* ---------- Menus ---------- */
+.menu { position: fixed; z-index: 75; min-width: 230px; max-width: calc(100vw - 16px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--ink); }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-2); outline: none; }
+.menu button[disabled] { opacity: .45; cursor: not-allowed; }
+.menu button.danger { color: var(--danger); }
+.menu button svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+.menu button.danger svg { color: var(--danger); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+.menu .kb { margin-left: auto; padding-left: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+@media (prefers-reduced-motion: no-preference) { .menu { animation: dropIn .16s cubic-bezier(.2,.8,.2,1); } }
+
+/* ---------- Update notice, preferences, shortcuts ---------- */
+.upd { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 72; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); font-size: 14px; max-width: calc(100vw - 32px); }
+.upd p { flex: 1 1 auto; }
+@media (max-width: 600px) { .upd { left: 16px; right: 16px; } }
+.modal { max-height: calc(100dvh - 32px); overflow: auto; }
+.modal.wide { max-width: 560px; }
+.prefs { display: flex; flex-direction: column; gap: 16px; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; color: var(--ink-2); align-items: baseline; margin: 0; }
+.keys dt { white-space: nowrap; }
+.keys dd { margin: 0; }
+.keys-h { margin: 4px 0 -4px; font-family: var(--font-display); font-size: 14px; color: var(--ink); }
+kbd { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; background: var(--surface-2); color: var(--ink); }
+.steps { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- First-time hint, offline and error states ---------- */
+.hint-box { display: flex; gap: 10px; align-items: flex-start; padding: 12px 8px 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13.5px; }
+.hint-box ol { margin: 4px 0 0; padding-left: 18px; }
+.hint-box b { font-family: var(--font-display); }
+.hint-box .ib { margin-left: auto; flex: none; width: 28px; height: 28px; }
+.ident .input.need { border-color: var(--maybe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--maybe) 30%, transparent); }
+.person .rm { opacity: 0; }
+.person:hover .rm, .person:focus-within .rm { opacity: 1; }
+@media (hover: none) { .person .rm { opacity: 1; } }
+.grid.heat .c.kcur { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; }
+.banner.off { background: var(--surface-2); color: var(--ink); font-size: 14px; border: 1px solid var(--line); }
+.banner.err { background: var(--danger-soft); color: var(--ink); font-size: 14px; }
+.empty.err { border-color: color-mix(in srgb, var(--danger) 55%, var(--line-strong)); }
+.lock-note { font-size: 12.5px; color: var(--ink-3); }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 </style>
 </head>
 <body>
+<a class="skip" href="#view">Skip to content</a>
 <header class="bar">
   <div class="bar-in">
     <button class="brand" id="brand" type="button" aria-label="Overlap home">
@@ -386,12 +454,15 @@ details.how ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: va
     <span class="mode-chip" id="modeChip" hidden></span>
     <span class="bar-sp"></span>
     <span class="tzchip" id="tzChip"></span>
-    <button class="btn primary sm" id="newBtn" type="button">New event</button>
+    <button class="btn primary sm" id="newBtn" type="button" aria-label="New event" aria-keyshortcuts="n"><span class="newlbl">New event</span><span class="newlbl-s" aria-hidden="true">New</span></button>
+    <button class="ib" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
   </div>
 </header>
-<main class="wrap" id="view"></main>
-<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<main class="wrap" id="view" tabindex="-1"></main>
+<noscript><p class="wrap">Overlap needs JavaScript to run. Turn it on in your browser's settings, then reload this page.</p></noscript>
+<div class="tip" id="tip" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="sr" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -440,33 +511,142 @@ const ICON = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  keys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+  table: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>',
 };
+/** Children for append/replaceChildren without the nulls (which the DOM would print as "null"). */
+const nn = (...a) => a.flat(Infinity).filter((x) => x != null && x !== false);
 const icon = (n) => h('span', { html: ICON[n], style: 'display:inline-flex', 'aria-hidden': 'true' });
 
 let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
+/** A short message at the bottom. With an action ({ label, fn }) it stays longer and has a button. */
+function toast(msg, action) {
+  const t = $('#toast');
+  t.replaceChildren(msg);
+  if (action) t.append(h('button', { class: 'btn sm', type: 'button', style: 'margin-left:10px;pointer-events:auto', onClick: () => { t.classList.remove('on'); t.style.pointerEvents = ''; action.fn(); } }, action.label));
+  t.style.pointerEvents = action ? 'auto' : '';
+  t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents = ''; }, action ? 6000 : 2800);
 }
+const say = (msg) => { const s = $('#sr'); s.textContent = ''; setTimeout(() => { s.textContent = msg; }, 30); };
 async function copyText(text, okMsg) {
   try { await navigator.clipboard.writeText(text); toast(okMsg); return true; }
   catch { return false; }
 }
-function modal(build) {
+function download(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const slug = (s) => (s || 'event').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').slice(0, 40) || 'event';
+/** An accessible dialog: labelled by its heading, keeps Tab inside, closes on Escape or a click outside,
+    and puts focus back where it was. build(close) returns the dialog's contents. */
+let modalN = 0;
+function modal(build, opts = {}) {
+  const prev = document.activeElement;
   const bg = h('div', { class: 'modal-bg' });
-  const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; bg.remove(); document.removeEventListener('keydown', onKey, true); if (prev && prev.isConnected && prev.focus) prev.focus(); };
+  const onKey = (e) => {
+    if (bg !== $$('.modal-bg').pop()) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = $$('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', m).filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (i === -1) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    else if (e.shiftKey && i === 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  };
   bg.addEventListener('pointerdown', (e) => { if (e.target === bg) close(); });
-  document.addEventListener('keydown', onKey);
-  const m = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, build(close));
-  bg.append(m); document.body.append(bg);
-  const f = m.querySelector('input, button.accent, button.primary, button'); if (f) f.focus();
+  document.addEventListener('keydown', onKey, true);
+  const m = h('div', { class: 'modal' + (opts.wide ? ' wide' : ''), role: opts.alert ? 'alertdialog' : 'dialog', 'aria-modal': 'true' }, build(close));
+  const head = m.querySelector('h3'); if (head) { head.id = head.id || 'mdl' + (++modalN); m.setAttribute('aria-labelledby', head.id); }
+  bg.append(m); document.body.append(bg); hideTip(); closeMenu();
+  // first match in this order: a field to type in, the chosen option, the main button, any button
+  const order = ['[autofocus]', 'input:not([readonly]):not([type="file"]), textarea:not([readonly]), select', '[aria-checked="true"]', 'button.accent, button.primary', 'button', 'input'];
+  for (const sel of order) { const f = m.querySelector(sel); if (f) { f.focus(); break; } }
   return close;
 }
+/** A small menu under a button. items: { label, icon, fn, danger, disabled, kb } or '-' for a divider. */
+let menuEl = null, menuFrom = null;
+function closeMenu(refocus) {
+  if (!menuEl) return;
+  menuEl.remove(); menuEl = null;
+  document.removeEventListener('pointerdown', menuOutside, true);
+  if (menuFrom) { menuFrom.setAttribute('aria-expanded', 'false'); if (refocus) menuFrom.focus(); }
+  menuFrom = null;
+}
+function menuOutside(e) { if (menuEl && !menuEl.contains(e.target) && !menuFrom?.contains(e.target)) closeMenu(); }
+function popMenu(anchor, items, label) {
+  if (menuEl && menuFrom === anchor) { closeMenu(true); return; }
+  closeMenu();
+  const m = h('div', { class: 'menu', role: 'menu', 'aria-label': label || 'Menu' });
+  for (const it of items.filter(Boolean)) {
+    if (it === '-') { m.append(h('hr', { role: 'separator' })); continue; }
+    m.append(h('button', { type: 'button', role: 'menuitem', tabindex: -1, class: it.danger ? 'danger' : null, disabled: !!it.disabled, title: it.title || null, onClick: () => { closeMenu(true); it.fn(); } },
+      it.icon ? icon(it.icon) : null, it.label, it.kb ? h('span', { class: 'kb', 'aria-hidden': 'true' }, it.kb) : null));
+  }
+  if (m.lastChild?.tagName === 'HR') m.lastChild.remove();
+  document.body.append(m);
+  const r = anchor.getBoundingClientRect(), w = m.offsetWidth, hh = m.offsetHeight;
+  m.style.left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8) + 'px';
+  m.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+  const btns = () => $$('button:not([disabled])', m);
+  m.addEventListener('keydown', (e) => {
+    const b = btns(), i = b.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); b[(i + 1) % b.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); b[(i - 1 + b.length) % b.length]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); b[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); b[b.length - 1]?.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+    else if (e.key === 'Tab') closeMenu();
+  });
+  menuEl = m; menuFrom = anchor; anchor.setAttribute('aria-expanded', 'true');
+  setTimeout(() => document.addEventListener('pointerdown', menuOutside, true));
+  btns()[0]?.focus();
+}
+window.addEventListener('resize', () => closeMenu());
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  set(k, v) {
+    const text = JSON.stringify(v);
+    try { localStorage.setItem(k, text); return true; } catch {}
+    // storage full: the offline copy of events can be rebuilt, identity and organizer keys can't
+    if (k === 'overlap.cache.v1') return false;
+    try { localStorage.removeItem('overlap.cache.v1'); localStorage.setItem(k, text); } catch { return false; }
+    try { Cache.data = { events: {} }; } catch {}
+    return true;
+  },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
 };
+
+/* ---------------- preferences ---------------- */
+const Prefs = Object.assign({ theme: 'system', clock: 'auto', weekStart: 'auto', motion: 'system' }, LS.get('overlap.prefs.v1', {}));
+const localeWeekStart = (() => { try { const l = new Intl.Locale(navigator.language || 'en-US'); const wi = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; return wi && wi.firstDay === 1 ? 1 : 0; } catch { return 0; } })();
+const weekStart = () => (Prefs.weekStart === 'mon' ? 1 : Prefs.weekStart === 'sun' ? 0 : localeWeekStart);
+const reducedMotion = () => Prefs.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const THEME_COLOR = { light: '#F2F4F6', dark: '#0C1015' };
+function applyPrefs() {
+  const root = document.documentElement;
+  if (Prefs.theme === 'light' || Prefs.theme === 'dark') root.dataset.theme = Prefs.theme; else delete root.dataset.theme;
+  if (Prefs.motion === 'reduce') root.dataset.motion = 'reduce'; else delete root.dataset.motion;
+  $$('meta[name="theme-color"]').forEach((m) => {
+    if (m.dataset.media == null) m.dataset.media = m.getAttribute('media') || '';
+    if (Prefs.theme === 'light' || Prefs.theme === 'dark') { m.removeAttribute('media'); m.content = THEME_COLOR[Prefs.theme]; }
+    else { m.setAttribute('media', m.dataset.media); m.content = /dark/.test(m.dataset.media) ? THEME_COLOR.dark : THEME_COLOR.light; }
+  });
+  H12 = Prefs.clock === '12' ? true : Prefs.clock === '24' ? false : H12_LOCALE;
+}
+function savePrefs() { LS.set('overlap.prefs.v1', Prefs); applyPrefs(); }
 const rid = (n = 8) => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(n)); for (const x of r) s += a[x % a.length]; return s; };
 
 /* ---------------- time & time zones ---------------- */
@@ -494,7 +674,8 @@ const weekday = (s) => { const { y, m, d } = parseD(s); return new Date(Date.UTC
 const todayIn = (tz) => { const p = tzParts(Date.now(), tz); return dstr(p.y, p.mo, p.d); };
 const dateOfMs = (ms, tz) => { const p = tzParts(ms, tz); return dstr(p.y, p.mo, p.d); };
 const minOfMs = (ms, tz) => { const p = tzParts(ms, tz); return p.h * 60 + p.mi; };
-const H12 = (() => { try { return !/h2[34]/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || 'h12'); } catch { return true; } })();
+const H12_LOCALE = (() => { try { return !/h2[34]/.test(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || 'h12'); } catch { return true; } })();
+let H12 = H12_LOCALE; // set from Preferences by applyPrefs()
 function fmtMin(min, compact) {
   min = ((min % 1440) + 1440) % 1440;
   const hh = Math.floor(min / 60), mm = min % 60;
@@ -518,21 +699,32 @@ const tzShort = (tz, ms = Date.now()) => { try { return new Intl.DateTimeFormat(
 const tzCity = (tz) => tz.split('/').pop().replace(/_/g, ' ');
 
 /* ---------------- the store (Overlap API, or this browser as a fallback) ---------------- */
+// Modes:
+//   'live'    the API answered; events are shared.
+//   'offline' the API is there but this device can't reach it right now. Events you have opened before are
+//             shown from this browser's copy, your painting is kept and sent when the connection is back,
+//             and creating, editing or deleting events waits until then.
+//   'local'   there is no API at all (opened from a file, or a host without the backend): everything stays
+//             in this browser.
 const API = '/api';
 const Store = {
-  mode: 'loading', // 'live' = shared via the API; 'local' = no backend, this browser only
+  mode: 'loading',
   me: { id: null, isOwner: false },
   canWrite: true,
   events: new Map(),
   responses: new Map(),
   summaries: new Map(),
   missing: new Set(),
+  failed: new Map(),   // event id -> message, when loading it failed for a reason other than "not found"
+  recentFailed: false, // the home list could not be refreshed
   profiles: {},
   user: null,
   sample: null,
 };
 let emitQ = false;
 function emit() { if (emitQ) return; emitQ = true; setTimeout(() => { emitQ = false; onData(); }, 16); }
+const isLive = () => Store.mode === 'live';
+const isOffline = () => Store.mode === 'offline';
 
 // Who this browser is: a public participant id plus a secret token that proves it.
 const Ident = (() => {
@@ -544,14 +736,109 @@ const Admin = LS.get('overlap.admin.v1', {});
 const isOrganizer = (id) => id === SAMPLE_ID || !!Admin[id];
 let Recent = LS.get('overlap.recent.v1', []);
 function remember(id) { if (id === SAMPLE_ID) return; Recent = [id, ...Recent.filter((x) => x !== id)].slice(0, 50); LS.set('overlap.recent.v1', Recent); }
-function forget(id) { Recent = Recent.filter((x) => x !== id); LS.set('overlap.recent.v1', Recent); delete Admin[id]; LS.set('overlap.admin.v1', Admin); }
+function forget(id) { Recent = Recent.filter((x) => x !== id); LS.set('overlap.recent.v1', Recent); delete Admin[id]; LS.set('overlap.admin.v1', Admin); Cache.drop(id); }
 
-async function api(path, { method = 'GET', body, headers = {} } = {}) {
-  const res = await fetch(API + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+/** Calls the API. A request that never reached the server throws an error with .offline set. */
+async function api(path, { method = 'GET', body, headers = {}, keepalive = false } = {}) {
+  const text = body ? JSON.stringify(body) : undefined;
+  let res;
+  try { res = await fetch(API + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: text, cache: 'no-store', keepalive: keepalive && (!text || text.length < 60000) }); }
+  catch (err) { throw Object.assign(new Error('You appear to be offline.'), { offline: true }); }
   let data = null; try { data = await res.json(); } catch {}
   if (!res.ok) { const e = new Error(data?.error || `Request failed (${res.status})`); e.status = res.status; throw e; }
   return data;
 }
+
+/* This browser's copy of the events it has opened, so they still open without a connection. */
+const Cache = {
+  data: LS.get('overlap.cache.v1', { events: {} }),
+  MAX: 1500000, // characters: well under the browser's quota, which /cue/ and /galley/ share
+  put(id, ev, responses) {
+    if (id === SAMPLE_ID) return;
+    const all = this.data.events, old = all[id];
+    const text = JSON.stringify([ev, responses]);
+    let sig = 0x811c9dc5; for (let i = 0; i < text.length; i++) { sig ^= text.charCodeAt(i); sig = Math.imul(sig, 0x01000193) >>> 0; }
+    sig = text.length + ':' + sig;
+    if (old && old.sig === sig) return; // nothing changed since the last poll
+    if (text.length > this.MAX / 3) { if (old) this.drop(id); return; }
+    all[id] = { ev, responses, at: Date.now(), sig, summary: old?.summary };
+    this.save();
+  },
+  save() {
+    const all = this.data.events;
+    const ids = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
+    for (const old of ids.slice(20)) delete all[old];
+    for (const old of ids.slice(1).reverse()) { if (JSON.stringify(this.data).length <= this.MAX) break; delete all[old]; }
+    LS.set('overlap.cache.v1', this.data);
+  },
+  summary(id, s) { const c = this.data.events[id]; if (c && JSON.stringify(c.summary) !== JSON.stringify(s)) { c.summary = s; LS.set('overlap.cache.v1', this.data); } },
+  drop(id) { if (this.data.events[id]) { delete this.data.events[id]; LS.set('overlap.cache.v1', this.data); } },
+  restore(id) {
+    const c = this.data.events[id]; if (!c) return false;
+    const ev = cleanEvent(id, c.ev); if (!ev) return false;
+    if (!Store.events.has(id)) Store.events.set(id, ev);
+    for (const r of c.responses || []) {
+      if (typeof r.pid !== 'string') continue;
+      const local = Store.responses.get(r.pid)?.events?.[id];
+      if (local && (Number(local.at) || 0) >= (Number(r.at) || 0)) continue;
+      putResp(r.pid, id, { avail: r.avail, maybe: r.maybe, note: r.note, alias: r.name, at: r.at });
+    }
+    if (c.summary) Store.summaries.set(id, c.summary);
+    return true;
+  },
+};
+/* Your own answers that couldn't be sent yet, by event id. Sent again as soon as the API answers. */
+const Outbox = {
+  data: LS.get('overlap.outbox.v1', {}),
+  put(eid, payload) { this.data[eid] = payload; LS.set('overlap.outbox.v1', this.data); },
+  /** Forget the queued answer; with `at`, only if it is still the one that was just sent. */
+  drop(eid, at) { if (eid in this.data && (at == null || this.data[eid].at === at)) { delete this.data[eid]; LS.set('overlap.outbox.v1', this.data); } },
+  has(eid) { return eid in this.data; },
+  get size() { return Object.keys(this.data).length; },
+  async flush() {
+    let sent = 0;
+    for (const [eid, p] of Object.entries(this.data)) {
+      if (!isLive()) return sent;
+      try { await sendResponse(eid, p); this.drop(eid, p.at); sent++; }
+      catch (e) {
+        if (e.offline) { goOffline(); return sent; }
+        if (e.status && e.status < 500) { this.drop(eid); toast(e.status === 404 ? 'An event you answered offline was deleted, so your times were not sent.' : `Your offline answer could not be sent: ${e.message}`); }
+      }
+    }
+    return sent;
+  },
+};
+// Put back your unsent answers, so they show while they wait.
+for (const [eid, p] of Object.entries(Outbox.data)) putRespLater(eid, p);
+function putRespLater(eid, p) { Promise.resolve().then(() => { if (Store.me.id) putResp(Store.me.id, eid, p); }); }
+
+/* Going offline and coming back. */
+let reconnectT = null;
+function goOffline() {
+  if (Store.mode === 'local') return;
+  const was = Store.mode;
+  Store.mode = 'offline';
+  for (const id of Recent) Cache.restore(id);
+  if (route.name === 'event') Cache.restore(route.id);
+  scheduleReconnect(8000);
+  if (was !== 'offline') emit();
+}
+function scheduleReconnect(ms) { clearTimeout(reconnectT); reconnectT = setTimeout(tryReconnect, ms); }
+async function tryReconnect() {
+  if (!isOffline()) return;
+  if (document.visibilityState !== 'visible') { scheduleReconnect(15000); return; }
+  try {
+    const ok = await api('/health');
+    if (!ok?.ok) throw new Error('no backend');
+  } catch { scheduleReconnect(20000); return; }
+  Store.mode = 'live';
+  const sent = await Outbox.flush();
+  toast(sent ? 'Back online. Your offline changes were sent.' : 'Back online.');
+  if (route.name === 'event') { Store.failed.delete(route.id); loadEvent(route.id); } else if (route.name === 'home') loadRecent();
+  emit();
+}
+window.addEventListener('online', () => { if (isOffline()) scheduleReconnect(300); });
+window.addEventListener('offline', () => { if (isLive()) goOffline(); });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function cleanEvent(id, d) {
@@ -592,34 +879,49 @@ function putResp(uid, eid, r) {
   const doc = Store.responses.get(uid) || { events: {} };
   Store.responses.set(uid, { events: { ...doc.events, [eid]: r } });
 }
+function dropResp(uid, eid) {
+  const src = eid === SAMPLE_ID ? Store.sample.responses : Store.responses;
+  const doc = src.get(uid); if (!doc?.events?.[eid]) return;
+  const events = { ...doc.events }; delete events[eid];
+  src.set(uid, { events });
+}
 
 function persistLocal() { if (Store.mode !== 'local') return; LS.set('overlap.local.v1', { events: [...Store.events.values()], responses: [...Store.responses] }); }
 
 // Fetch one event and everyone's responses (used on open and while polling).
 const loading = new Set();
 async function loadEvent(id) {
-  if (Store.mode !== 'live' || id === SAMPLE_ID || loading.has(id)) return;
+  if (id === SAMPLE_ID || loading.has(id)) return;
+  if (isOffline()) { if (!Cache.restore(id) && !Store.events.has(id)) Store.failed.set(id, 'offline'); emit(); return; }
+  if (!isLive()) return;
   loading.add(id);
   try {
     const data = await api('/events/' + encodeURIComponent(id));
     const ev = cleanEvent(id, data.event);
     if (!ev) throw Object.assign(new Error('bad event'), { status: 404 });
-    Store.events.set(id, ev); Store.missing.delete(id); remember(id);
+    const changed = JSON.stringify(Store.events.get(id)) !== JSON.stringify(ev);
+    Store.events.set(id, ev); Store.missing.delete(id); Store.failed.delete(id); remember(id);
     const seen = new Set();
     for (const r of data.responses || []) {
       if (typeof r.pid !== 'string') continue;
       seen.add(r.pid);
       const local = Store.responses.get(r.pid)?.events?.[id];
       if (r.pid === Store.me.id && local && local.at > (Number(r.at) || 0)) continue; // our newer save is still in flight
+      if (!local || local.at !== r.at || JSON.stringify(local.avail) !== JSON.stringify(r.avail) || local.alias !== r.name || local.note !== r.note) lastChange = Date.now();
       putResp(r.pid, id, { avail: r.avail, maybe: r.maybe, note: r.note, alias: r.name, at: r.at });
     }
-    for (const [uid, doc] of Store.responses) if (doc.events?.[id] && !seen.has(uid) && uid !== Store.me.id) delete doc.events[id];
+    for (const [uid, doc] of Store.responses) if (doc.events?.[id] && !seen.has(uid) && uid !== Store.me.id) { delete doc.events[id]; lastChange = Date.now(); }
+    if (changed) lastChange = Date.now();
+    Cache.put(id, data.event, data.responses || []);
   } catch (e) {
     if (e.status === 404) { Store.events.delete(id); Store.missing.add(id); forget(id); }
+    else if (e.offline) { goOffline(); if (!Cache.restore(id) && !Store.events.has(id)) Store.failed.set(id, 'offline'); }
+    else if (!Store.events.has(id)) Store.failed.set(id, e.message || 'Something went wrong.');
   } finally { loading.delete(id); emit(); }
 }
 async function loadRecent() {
-  if (Store.mode !== 'live') return;
+  if (isOffline()) { for (const id of Recent) Cache.restore(id); emit(); return; }
+  if (!isLive()) return;
   if (!Recent.length) { emit(); return; }
   try {
     const data = await api('/events?ids=' + Recent.join(','));
@@ -628,18 +930,26 @@ async function loadRecent() {
       const ev = cleanEvent(s.id, s); if (!ev) continue;
       found.add(s.id);
       Store.events.set(s.id, ev);
-      Store.summaries.set(s.id, { count: (s.pids || []).length, mine: (s.pids || []).includes(Store.me.id) });
+      const sum = { count: (s.pids || []).length, mine: (s.pids || []).includes(Store.me.id) };
+      Store.summaries.set(s.id, sum); Cache.summary(s.id, sum);
     }
     for (const id of [...Recent]) if (!found.has(id)) forget(id);
-  } catch {}
+    Store.recentFailed = false;
+  } catch (e) {
+    if (e.offline) goOffline();
+    else { Store.recentFailed = true; for (const id of Recent) Cache.restore(id); }
+  }
   emit();
 }
 
+const offlineErr = () => Object.assign(new Error('You’re offline. Try again when you’re connected.'), { offline: true });
 async function createEvent(body) {
-  if (Store.mode === 'live') {
+  if (isOffline()) throw offlineErr();
+  if (isLive()) {
     const res = await api('/events', { method: 'POST', body });
     Admin[res.id] = res.adminToken; LS.set('overlap.admin.v1', Admin);
     const ev = cleanEvent(res.id, res.event); Store.events.set(res.id, ev); remember(res.id);
+    Cache.put(res.id, res.event, []);
     return ev;
   }
   const ev = cleanEvent(rid(10), { ...body, createdAt: Date.now() });
@@ -649,26 +959,50 @@ async function createEvent(body) {
 }
 async function patchEvent(id, patch) {
   const ev = getEvent(id); if (!ev) return;
-  if (id === SAMPLE_ID || Store.mode !== 'live') { Object.assign(ev, patch); persistLocal(); emit(); return; }
+  if (id === SAMPLE_ID || Store.mode === 'local') { Object.assign(ev, patch); if (id === SAMPLE_ID) Object.assign(ev, cleanEvent(id, ev)); persistLocal(); emit(); return; }
+  if (isOffline()) throw offlineErr();
   const res = await api('/events/' + id, { method: 'PATCH', body: patch, headers: { 'x-admin-token': Admin[id] || '' } });
   const fresh = cleanEvent(id, res.event); if (fresh) Store.events.set(id, fresh);
   emit();
 }
 async function deleteEvent(id) {
-  if (Store.mode === 'live') await api('/events/' + id, { method: 'DELETE', headers: { 'x-admin-token': Admin[id] || '' } });
+  if (isOffline()) throw offlineErr();
+  if (isLive()) await api('/events/' + id, { method: 'DELETE', headers: { 'x-admin-token': Admin[id] || '' } });
   Store.events.delete(id); Store.missing.add(id); forget(id); persistLocal(); emit();
 }
+// Answers for one event are sent one at a time and in order, so an older answer can never arrive after a newer one.
+const sendQ = {};
+function sendResponse(eid, p) {
+  const run = () => api(`/events/${eid}/responses/${Store.me.id}`, { method: 'PUT', keepalive: true, headers: { 'x-token': Ident.token }, body: { name: p.alias, note: p.note, avail: p.avail, maybe: p.maybe, at: p.at } });
+  const q = (sendQ[eid] || Promise.resolve()).then(run, run);
+  sendQ[eid] = q.catch(() => {});
+  return q;
+}
+/** Saves your answer. Resolves with 'saved', or 'queued' when it is kept to send once back online. */
 async function saveResponse(eid, payload) {
   const uid = Store.me.id;
-  if (eid === SAMPLE_ID || Store.mode !== 'live') {
+  if (eid === SAMPLE_ID || Store.mode === 'local') {
     const src = eid === SAMPLE_ID ? Store.sample.responses : Store.responses;
     const doc = src.get(uid) || { events: {} };
     src.set(uid, { events: { ...doc.events, [eid]: payload } });
     if (eid !== SAMPLE_ID) persistLocal();
-    emit(); return;
+    emit(); return 'saved';
   }
   putResp(uid, eid, payload);
-  await api(`/events/${eid}/responses/${uid}`, { method: 'PUT', headers: { 'x-token': Ident.token }, body: { name: payload.alias, note: payload.note, avail: payload.avail, maybe: payload.maybe, at: payload.at } });
+  if (isOffline()) { Outbox.put(eid, payload); return 'queued'; }
+  try { await sendResponse(eid, payload); Outbox.drop(eid, payload.at); return 'saved'; }
+  catch (e) { if (e.offline) { Outbox.put(eid, payload); goOffline(); return 'queued'; } throw e; }
+}
+/** Removes a response: your own (with your token) or, for the organizer, anyone's. */
+async function deleteResponse(eid, uid) {
+  if (eid !== SAMPLE_ID && Store.mode !== 'local') {
+    if (isOffline()) throw offlineErr();
+    if (uid === Store.me.id) await sendQ[eid]; // a save still on its way would bring the response back
+    const headers = uid === Store.me.id ? { 'x-token': Ident.token } : { 'x-admin-token': Admin[eid] || '' };
+    await api(`/events/${eid}/responses/${uid}`, { method: 'DELETE', headers });
+  }
+  if (uid === Store.me.id) Outbox.drop(eid);
+  dropResp(uid, eid); persistLocal(); emit();
 }
 
 /* ---------------- sample event (lives only on this screen) ---------------- */
@@ -730,7 +1064,7 @@ function dateSummary(ev) {
 /* ---------------- people ---------------- */
 function hashColor(s) { let x = 0; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) | 0; return PEOPLE_COLORS[Math.abs(x) % PEOPLE_COLORS.length]; }
 function personName(p) {
-  if (p.uid === Store.me.id) return (p.alias || Store.profiles[p.uid]?.name || 'You') + ' (you)';
+  if (p.uid === Store.me.id) { const n = p.alias || Store.profiles[p.uid]?.name; return n ? n + ' (you)' : 'You'; }
   return p.alias || Store.profiles[p.uid]?.name || 'Someone';
 }
 function personColor(uid) { return Store.profiles[uid]?.color || hashColor(uid); }
@@ -897,8 +1231,12 @@ const Cals = {
     const res = new Map();
     const cals = this.list.filter((c) => c.on);
     if (!cals.length) return res;
+    let lo = Infinity, hi = -Infinity;
+    for (const t of M.real) { if (t < lo) lo = t; if (t > hi) hi = t; }
+    hi += SLOT;
     for (const cal of cals) for (const it of cal.items) {
       if (it.a && !this.allDay) continue;
+      if (it.e <= lo || it.s >= hi) continue; // outside this event: skip the per-cell check
       for (let i = 0; i < M.real.length; i++) {
         const s = M.real[i];
         if (s < it.e && s + SLOT > it.s) { const a = res.get(i) || []; if (a.length < 4) a.push(it.t + ' · ' + cal.name); res.set(i, a); }
@@ -940,6 +1278,7 @@ let homeTimer = null;
 function parseHash(hs) {
   hs = (hs || '').replace(/^#/, '');
   if (hs === 'new') return { name: 'create' };
+  if (hs.startsWith('edit-')) return { name: 'edit', id: hs.slice(5) };
   if (hs.startsWith('e-')) return { name: 'event', id: hs.slice(2) };
   return { name: 'home' };
 }
@@ -950,31 +1289,45 @@ function go(hs) {
 window.addEventListener('popstate', () => { const r = parseHash(location.hash); if (r.name !== route.name || r.id !== route.id) setRoute(r); });
 window.addEventListener('hashchange', () => { const r = parseHash(location.hash); if (r.name !== route.name || r.id !== route.id) setRoute(r); });
 function setRoute(r) {
-  if (E) { E.destroy(); E = null; }
   clearInterval(homeTimer); homeTimer = null;
+  closeMenu();
   route = r; render(); window.scrollTo({ top: 0 });
-  if (r.name === 'event') loadEvent(r.id); else if (r.name === 'home') loadRecent();
+  // move focus to the new page, so screen readers start reading there
+  const v = $('#view'); if (document.activeElement && document.activeElement !== document.body && !v.contains(document.activeElement)) v.focus({ preventScroll: true });
+  if (r.name === 'event' || r.name === 'edit') loadEvent(r.id); else if (r.name === 'home') loadRecent();
 }
 function render() {
+  if (E) { E.destroy(); E = null; }
+  hideTip();
   const v = $('#view'); v.replaceChildren();
   if (route.name === 'home') renderHome(v);
   else if (route.name === 'create') renderCreate(v);
+  else if (route.name === 'edit') renderCreate(v, route.id);
   else renderEventRoute(v);
+  setTitle();
+}
+function setTitle() {
+  const ev = (route.name === 'event' || route.name === 'edit') && getEvent(route.id);
+  document.title = route.name === 'create' ? 'New event · Overlap' : ev ? `${route.name === 'edit' ? 'Edit ' : ''}${ev.title} · Overlap` : 'Overlap: Better than When2Meet';
 }
 function onData() {
   updateModeChip();
   if (route.name === 'home') { const box = $('#evbox'); if (box) fillEventList(box); }
+  else if (route.name === 'edit') { if (!$('#evTitle') && (getEvent(route.id) || Store.missing.has(route.id) || Store.failed.has(route.id) || Store.mode === 'local')) render(); }
   else if (route.name === 'event') {
     const ev = getEvent(route.id);
-    if (!E) { if (ev || Store.missing.has(route.id) || Store.mode === 'local') render(); }
+    if (!E) { if (ev || Store.missing.has(route.id) || Store.failed.has(route.id) || Store.mode === 'local') render(); }
     else if (!ev) render();
-    else if (evSig(ev) !== E.sig) { const draft = E.draft; render(); if (E && draft) { E.draft = draft; E.paintMine(); } }
+    else if (evSig(ev) !== E.sig) render();
     else E.update(ev);
+    setTitle();
   }
 }
 function updateModeChip() {
   const chip = $('#modeChip');
+  chip.className = 'mode-chip';
   if (Store.mode === 'local') { chip.hidden = false; chip.textContent = 'Saved in this browser'; chip.title = 'No shared backend was found, so events stay on this device.'; }
+  else if (Store.mode === 'offline') { chip.hidden = false; chip.classList.add('off'); chip.textContent = 'Offline'; chip.title = 'Overlap can’t reach the server. Your painting is kept and sent when you’re back online.'; }
   else chip.hidden = true;
 }
 
@@ -1002,7 +1355,7 @@ function renderHome(v) {
     }
   };
   paintDemo();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) homeTimer = setInterval(paintDemo, 2400);
+  if (!reducedMotion()) homeTimer = setInterval(() => { if (document.visibilityState === 'visible') paintDemo(); }, 2400);
 
   v.append(
     h('section', { class: 'hero' },
@@ -1014,12 +1367,12 @@ function renderHome(v) {
           h('button', { class: 'btn accent', type: 'button', onClick: () => go('new') }, 'Start an event'),
           h('button', { class: 'btn', type: 'button', onClick: () => go('e-' + SAMPLE_ID) }, 'Explore a sample'))),
       h('div', { class: 'hero-demo' },
-        h('div', { class: 'demo-top' }, h('b', {}, 'Everyone, this week'), h('span', { class: 'mono' }, '9 AM – 3 PM · 15 min')),
+        h('div', { class: 'demo-top' }, h('b', {}, 'Everyone, this week'), h('span', { class: 'mono' }, `${fmtMin(540, true)} – ${fmtMin(900, true)} · 15 min`)),
         demo,
         h('div', { class: 'demo-legend' }, h('span', {}, '0 free'), h('span', { class: 'scale' }), h('span', {}, 'all free'))),
     ),
     h('div', { class: 'section-h' }, h('h2', {}, 'Your events'), h('span', { class: 'muted', id: 'evcount' })),
-    h('div', { id: 'evbox' }),
+    h('div', { id: 'evbox', 'aria-live': 'polite' }),
     h('section', { class: 'features' },
       feat('15 min', 'Quarter-hour precision', 'Every grid snaps to 15-minute slots, so a 9:45 standup or a 45-minute window is easy to mark.'),
       feat('.ics', 'Bring your calendars', 'Import exports from Google Calendar, Apple Calendar or Outlook. Busy time shows on your grid and never leaves your browser.'),
@@ -1031,10 +1384,13 @@ function renderHome(v) {
 }
 function feat(k, t, p) { return h('div', { class: 'feat' }, h('span', { class: 'k' }, k), h('h3', {}, t), h('p', {}, p)); }
 function fillEventList(box) {
+  const focusKey = box.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
   box.replaceChildren();
-  if (Store.mode === 'loading') { box.append(h('div', { class: 'ev-list' }, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }))); return; }
-  const evs = [...Store.events.values()].sort((a, b) => b.createdAt - a.createdAt);
+  if (Store.mode === 'loading') { box.append(h('div', { class: 'ev-list', 'aria-busy': 'true' }, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }))); return; }
+  const evs = [...Store.events.values()].filter((ev) => Store.mode === 'local' || Recent.includes(ev.id)).sort((a, b) => b.createdAt - a.createdAt);
   const cnt = $('#evcount'); if (cnt) cnt.textContent = evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : '';
+  if (isOffline()) box.append(h('div', { class: 'banner off' }, h('span', { class: 'grow' }, Recent.length ? 'You’re offline. These are the events this device has opened before, as they were when you last saw them.' : 'You’re offline. Events you open on this device appear here.')));
+  else if (Store.recentFailed) box.append(h('div', { class: 'banner err' }, h('span', { class: 'grow' }, 'Overlap couldn’t refresh your events. What you see may be out of date.'), h('button', { class: 'btn sm', type: 'button', onClick: () => { Store.recentFailed = false; loadRecent(); } }, 'Try again')));
   const list = h('div', { class: 'ev-list' });
   for (const ev of evs) list.append(eventCard(ev));
   list.append(eventCard(Store.sample.event, true));
@@ -1044,15 +1400,16 @@ function fillEventList(box) {
       h('button', { class: 'btn accent', type: 'button', onClick: () => go('new') }, 'Create your first event')));
   }
   box.append(list);
+  if (focusKey) $(`[data-fk="${focusKey}"]`, box)?.focus();
 }
 function eventCard(ev, sample) {
   const ppl = respondersFor(ev.id);
   const sum = Store.summaries.get(ev.id);
   const count = Math.max(ppl.length, sum?.count || 0);
   const mine = ppl.some((p) => p.uid === Store.me.id) || !!sum?.mine;
-  return h('button', { class: 'ev-card', type: 'button', onClick: () => go('e-' + ev.id) },
+  return h('button', { class: 'ev-card', type: 'button', 'data-fk': 'ev-' + ev.id, onClick: () => go('e-' + ev.id) },
     h('h3', {}, ev.title),
-    h('p', { class: 'sub' }, dateSummary(ev), h('br'), `${fmtMin(ev.startMin)} – ${fmtMin(ev.endMin)} · ${tzCity(ev.tz)}`),
+    h('p', { class: 'sub' }, dateSummary(ev), h('br'), `${fmtMin(ev.startMin)} – ${ev.endMin === 1440 ? 'midnight' : fmtMin(ev.endMin)} · ${tzCity(ev.tz)}`),
     h('div', { class: 'row' },
       sample ? h('span', { class: 'pill sample' }, 'Sample, not shared') : null,
       h('span', { class: 'pill' }, `${count} responded`),
@@ -1060,72 +1417,99 @@ function eventCard(ev, sample) {
       ev.final ? h('span', { class: 'pill ok' }, 'Time locked in') : (mine ? h('span', { class: 'pill ok' }, 'You responded') : h('span', { class: 'pill warn' }, 'Add your times'))));
 }
 
-/* ---------------- create ---------------- */
-function renderCreate(v) {
+/* ---------------- create and edit ---------------- */
+const durLabel = (d) => (d < 60 ? `${d} min` : `${+(d / 60).toFixed(2)} hr`);
+let calDragTo = null;
+window.addEventListener('pointerup', () => { calDragTo = null; });
+window.addEventListener('pointercancel', () => { calDragTo = null; });
+function renderCreate(v, editId) {
+  const editing = editId != null;
+  const old = editing ? getEvent(editId) : null;
+  if (editing) {
+    if (!old) {
+      if (!Store.missing.has(editId) && !Store.failed.has(editId) && Store.mode !== 'local') { v.append(h('div', { class: 'skeleton', style: 'height:60vh', 'aria-busy': 'true' })); return; }
+      return notFound(v, editId);
+    }
+    if (!isOrganizer(editId)) {
+      v.append(h('div', { class: 'empty' }, h('div', {}, h('b', {}, 'Only the organizer can edit this event'), h('p', {}, 'Ask whoever created it to make the change. If that’s you on another device, restore your backup on this one first (menu, then Restore from a backup).')), h('button', { class: 'btn', type: 'button', onClick: () => go('e-' + editId) }, 'Back to the event')));
+      return;
+    }
+  }
   const tzs = (() => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/London', 'Europe/Berlin', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney']; } })();
   if (!tzs.includes(LOCAL_TZ)) tzs.unshift(LOCAL_TZ);
-  const st = { mode: 'dates', dates: new Set(), weekdays: new Set([1, 2, 3, 4, 5]), startMin: 540, endMin: 1020, tz: LOCAL_TZ, duration: 60 };
+  if (old && !tzs.includes(old.tz)) tzs.unshift(old.tz);
+  const ws = weekStart();
+  const st = old
+    ? { mode: old.mode, dates: new Set(old.mode === 'dates' ? old.dates : []), weekdays: new Set(old.mode === 'week' ? old.dates.map(weekday) : [1, 2, 3, 4, 5]), startMin: old.startMin, endMin: old.endMin, tz: old.tz, duration: old.duration }
+    : { mode: 'dates', dates: new Set(), weekdays: new Set([1, 2, 3, 4, 5]), startMin: 540, endMin: 1020, tz: LOCAL_TZ, duration: 60 };
   const today = todayIn(LOCAL_TZ);
-  let view = parseD(today); view = { y: view.y, m: view.m };
+  let view = parseD(old && old.mode === 'dates' ? old.dates[0] : today); view = { y: view.y, m: view.m };
   // Default: next 5 weekdays
-  { let d = today, n = 0; while (n < 5) { if (weekday(d) % 6 !== 0) { st.dates.add(d); n++; } d = addDays(d, 1); } }
+  if (!old) { let d = today, n = 0; while (n < 5) { if (weekday(d) % 6 !== 0) { st.dates.add(d); n++; } d = addDays(d, 1); } }
 
   const timeOpts = (sel, isEnd) => { const s = h('select', { class: 'input', id: isEnd ? 'endT' : 'startT' }); for (let m = isEnd ? 15 : 0; m <= (isEnd ? 1440 : 1425); m += 15) s.append(h('option', { value: m, selected: m === sel }, m === 1440 ? 'Midnight' : fmtMin(m))); s.value = String(sel); return s; };
   const startSel = timeOpts(st.startMin, false), endSel = timeOpts(st.endMin, true);
-  const tzSel = h('select', { class: 'input', id: 'tzSel' }, tzs.map((z) => h('option', { value: z, selected: z === st.tz }, z.replace(/_/g, ' '))));
+  const tzSel = h('select', { class: 'input', id: 'tzSel', disabled: editing, 'aria-describedby': editing ? 'lockNote' : null }, tzs.map((z) => h('option', { value: z, selected: z === st.tz }, z.replace(/_/g, ' '))));
   tzSel.value = st.tz;
-  const title = h('input', { class: 'input title-in', id: 'evTitle', placeholder: 'What are you meeting about?', maxlength: 120, autocomplete: 'off' });
-  const notes = h('textarea', { class: 'input', id: 'evNotes', placeholder: 'Location, agenda or a video link (optional)', maxlength: 1000 });
+  const title = h('input', { class: 'input title-in', id: 'evTitle', placeholder: 'What are you meeting about?', maxlength: 120, autocomplete: 'off', value: old ? old.title : null });
+  const notes = h('textarea', { class: 'input', id: 'evNotes', placeholder: 'Location, agenda or a video link (optional)', maxlength: 1000 }, old ? old.notes : '');
   const durChips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Meeting length' });
   const modeSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Date type' });
   const calBox = h('div');
-  const summary = h('p', { class: 'summary' });
+  const summary = h('p', { class: 'summary', 'aria-live': 'polite' });
   const err = h('p', { class: 'err', role: 'alert' });
 
-  const drawDur = () => { durChips.replaceChildren(...DURATIONS.map((d) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(st.duration === d), onClick: () => { st.duration = d; drawDur(); drawSummary(); } }, d < 60 ? `${d} min` : `${d / 60}${d % 60 ? '.5' : ''} hr`))); };
+  const drawDur = () => { durChips.replaceChildren(...DURATIONS.map((d) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(st.duration === d), onClick: () => { st.duration = d; drawDur(); drawSummary(); } }, durLabel(d)))); };
   const drawMode = () => { modeSeg.replaceChildren(
-    h('button', { type: 'button', 'aria-pressed': String(st.mode === 'dates'), onClick: () => { st.mode = 'dates'; drawMode(); drawCal(); drawSummary(); } }, 'Specific dates'),
-    h('button', { type: 'button', 'aria-pressed': String(st.mode === 'week'), onClick: () => { st.mode = 'week'; drawMode(); drawCal(); drawSummary(); } }, 'Days of the week')); };
+    h('button', { type: 'button', disabled: editing && st.mode !== 'dates', 'aria-pressed': String(st.mode === 'dates'), onClick: () => { if (editing) return; st.mode = 'dates'; drawMode(); drawCal(); drawSummary(); } }, 'Specific dates'),
+    h('button', { type: 'button', disabled: editing && st.mode !== 'week', 'aria-pressed': String(st.mode === 'week'), onClick: () => { if (editing) return; st.mode = 'week'; drawMode(); drawCal(); drawSummary(); } }, 'Days of the week')); };
 
-  let dragTo = null;
-  window.addEventListener('pointerup', () => { dragTo = null; }, { once: false });
+  const order = [0, 1, 2, 3, 4, 5, 6].map((i) => (i + ws) % 7);
   const drawCal = () => {
     calBox.replaceChildren();
     if (st.mode === 'week') {
       calBox.append(h('p', { class: 'muted', style: 'margin-bottom:10px' }, 'For recurring things like a weekly sync. People mark a typical week.'),
-        h('div', { class: 'chips' }, [1, 2, 3, 4, 5, 6, 0].map((wd) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(st.weekdays.has(wd)), onClick: () => { st.weekdays.has(wd) ? st.weekdays.delete(wd) : st.weekdays.add(wd); drawCal(); drawSummary(); } }, WDL[wd]))));
+        h('div', { class: 'chips', role: 'group', 'aria-label': 'Days of the week' }, order.map((wd) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(st.weekdays.has(wd)), onClick: () => { st.weekdays.has(wd) ? st.weekdays.delete(wd) : st.weekdays.add(wd); drawCal(); drawSummary(); } }, WDL[wd]))));
       return;
     }
     const first = dstr(view.y, view.m, 1);
     const dim = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
-    const lead = weekday(first);
-    const grid = h('div', { class: 'mcal' });
-    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((x) => grid.append(h('span', { class: 'wd' }, x)));
+    const lead = (weekday(first) - ws + 7) % 7;
+    const grid = h('div', { class: 'mcal', role: 'group', 'aria-label': 'Dates' });
+    order.forEach((x) => grid.append(h('span', { class: 'wd', 'aria-hidden': 'true' }, 'SMTWTFS'[x])));
     for (let i = 0; i < lead; i++) grid.append(h('button', { class: 'out', type: 'button', tabindex: -1, 'aria-hidden': 'true' }));
     for (let d = 1; d <= dim; d++) {
       const ds = dstr(view.y, view.m, d);
-      const b = h('button', { type: 'button', class: [st.dates.has(ds) ? 'on' : '', ds === today ? 'today' : '', ds < today ? 'past' : ''].join(' '), 'aria-pressed': String(st.dates.has(ds)), 'aria-label': fmtDay(ds, { weekday: 'long', month: 'long', day: 'numeric' }) }, d);
+      const b = h('button', { type: 'button', class: [st.dates.has(ds) ? 'on' : '', ds === today ? 'today' : '', ds < today ? 'past' : ''].join(' '), 'aria-pressed': String(st.dates.has(ds)), 'aria-label': fmtDay(ds, { weekday: 'long', month: 'long', day: 'numeric' }) + (ds === today ? ', today' : '') }, d);
       const apply = (on) => { if (on) { if (st.dates.size >= 31) { err.textContent = 'Pick up to 31 dates.'; return; } st.dates.add(ds); } else st.dates.delete(ds); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); drawSummary(); };
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); dragTo = !st.dates.has(ds); apply(dragTo); b.releasePointerCapture?.(e.pointerId); });
-      b.addEventListener('pointerenter', () => { if (dragTo !== null && st.dates.has(ds) !== dragTo) apply(dragTo); });
-      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(!st.dates.has(ds)); } });
+      b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); calDragTo = !st.dates.has(ds); apply(calDragTo); b.releasePointerCapture?.(e.pointerId); });
+      b.addEventListener('pointerenter', () => { if (calDragTo !== null && st.dates.has(ds) !== calDragTo) apply(calDragTo); });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(!st.dates.has(ds)); return; }
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!step) return;
+        e.preventDefault();
+        const to = addDays(ds, step), p = parseD(to);
+        if (p.m !== view.m || p.y !== view.y) { view = { y: p.y, m: p.m }; drawCal(); }
+        $(`.mcal button[data-ds="${to}"]`, calBox)?.focus();
+      });
+      b.dataset.ds = ds;
       grid.append(b);
     }
     const mname = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(view.y, view.m - 1, 1)));
-    const shift = (n) => { const dt = new Date(Date.UTC(view.y, view.m - 1 + n, 1)); view = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 }; drawCal(); };
+    const shift = (n) => { const dt = new Date(Date.UTC(view.y, view.m - 1 + n, 1)); view = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 }; drawCal(); $(n < 0 ? '#calPrev' : '#calNext')?.focus(); };
     const quick = (fn) => () => { st.dates.clear(); fn(); const p = parseD(today); view = { y: p.y, m: p.m }; drawCal(); drawSummary(); };
     calBox.append(
       h('div', { class: 'cal-h' },
-        h('button', { class: 'ib', type: 'button', 'aria-label': 'Previous month', onClick: () => shift(-1), html: ICON.left }),
-        h('b', {}, mname),
-        h('button', { class: 'ib', type: 'button', 'aria-label': 'Next month', onClick: () => shift(1), html: ICON.right })),
+        h('button', { class: 'ib', id: 'calPrev', type: 'button', 'aria-label': 'Previous month', onClick: () => shift(-1), html: ICON.left }),
+        h('b', { 'aria-live': 'polite' }, mname),
+        h('button', { class: 'ib', id: 'calNext', type: 'button', 'aria-label': 'Next month', onClick: () => shift(1), html: ICON.right })),
       grid,
       h('div', { class: 'chips', style: 'margin-top:12px' },
         h('button', { class: 'chip', type: 'button', onClick: quick(() => { let d = today, n = 0; while (n < 5) { if (weekday(d) % 6) { st.dates.add(d); n++; } d = addDays(d, 1); } }) }, 'Next 5 weekdays'),
         h('button', { class: 'chip', type: 'button', onClick: quick(() => { for (let i = 0; i < 7; i++) st.dates.add(addDays(today, i)); }) }, 'Next 7 days'),
         h('button', { class: 'chip', type: 'button', onClick: quick(() => { let d = today; while (weekday(d) !== 1) d = addDays(d, 1); for (let i = 0; i < 5; i++) st.dates.add(addDays(d, i)); }) }, 'Next work week'),
         h('button', { class: 'chip', type: 'button', onClick: () => { st.dates.clear(); drawCal(); drawSummary(); } }, 'Clear')),
-      h('p', { class: 'muted', style: 'margin-top:10px' }, 'Click or drag across days to select them.'));
+      h('p', { class: 'muted', style: 'margin-top:10px' }, 'Click or drag across days to select them. With the keyboard, use the arrow keys and Space.'));
   };
   const drawSummary = () => {
     st.startMin = +startSel.value; st.endMin = +endSel.value; st.tz = tzSel.value;
@@ -1134,7 +1518,7 @@ function renderCreate(v) {
     err.textContent = '';
     if (span <= 0) { summary.replaceChildren('The end time needs to be after the start time.'); return; }
     const slots = days * span / 15;
-    summary.replaceChildren(h('b', {}, String(days)), ` day${days === 1 ? '' : 's'} × `, h('b', {}, `${(span / 60).toFixed(span % 60 ? 2 : 0).replace(/\.?0+$/, '')} h`), ' = ', h('b', {}, String(slots)), ' fifteen-minute slots, looking for ', h('b', {}, `${st.duration} min`), ` in ${tzCity(st.tz)} time.`);
+    summary.replaceChildren(h('b', {}, String(days)), ` day${days === 1 ? '' : 's'} × `, h('b', {}, `${(span / 60).toFixed(span % 60 ? 2 : 0).replace(/\.?0+$/, '')} h`), ' = ', h('b', {}, String(slots)), ' fifteen-minute slots, looking for ', h('b', {}, durLabel(st.duration)), ` in ${tzCity(st.tz)} time.`);
   };
   [startSel, endSel, tzSel].forEach((s) => s.addEventListener('change', drawSummary));
 
@@ -1142,43 +1526,66 @@ function renderCreate(v) {
     drawSummary();
     const t = title.value.trim();
     if (!t) { err.textContent = 'Give the event a name so people recognise it.'; title.focus(); return; }
-    if (st.endMin <= st.startMin) { err.textContent = 'The end time needs to be after the start time.'; return; }
+    if (st.endMin <= st.startMin) { err.textContent = 'The end time needs to be after the start time.'; endSel.focus(); return; }
     if (st.duration > st.endMin - st.startMin) { err.textContent = 'The meeting is longer than the daily time window. Widen the window or shorten the meeting.'; return; }
     let dates;
     if (st.mode === 'week') { if (!st.weekdays.size) { err.textContent = 'Pick at least one day of the week.'; return; } dates = [...st.weekdays].map((wd) => dstr(2024, 1, wd === 0 ? 7 : wd)).sort(); }
     else { if (!st.dates.size) { err.textContent = 'Pick at least one date on the calendar.'; return; } dates = [...st.dates].sort(); }
-    const body = { title: t, notes: notes.value.trim(), mode: st.mode, dates, startMin: st.startMin, endMin: st.endMin, tz: st.tz, duration: st.duration, createdBy: Store.me.id, final: null, required: [] };
-    btn.disabled = true; btn.textContent = 'Creating…';
+    btn.disabled = true; btn.textContent = editing ? 'Saving…' : 'Creating…';
     try {
-      const ev = await createEvent(body);
-      go('e-' + ev.id);
-      setTimeout(() => toast('Event created. Copy the invite link to share it.'), 250);
+      if (editing) {
+        await patchEvent(editId, { title: t, notes: notes.value.trim(), dates, startMin: st.startMin, endMin: st.endMin, duration: st.duration });
+        go('e-' + editId);
+        setTimeout(() => toast('Changes saved'), 250);
+      } else {
+        const body = { title: t, notes: notes.value.trim(), mode: st.mode, dates, startMin: st.startMin, endMin: st.endMin, tz: st.tz, duration: st.duration, createdBy: Store.me.id, final: null, required: [] };
+        const ev = await createEvent(body);
+        go('e-' + ev.id);
+        setTimeout(() => toast('Event created. Copy the invite link to share it.'), 250);
+      }
     } catch (e) {
-      btn.disabled = false; btn.textContent = 'Create event';
-      err.textContent = e?.status && e.status < 500 ? e.message : 'Could not create the event. Check your connection and try again.';
+      btn.disabled = false; btn.textContent = editing ? 'Save changes' : 'Create event';
+      err.textContent = e?.offline ? 'You’re offline. Try again when you’re connected.' : e?.status === 403 ? 'Only the organizer can edit this event.' : e?.status && e.status < 500 ? e.message : `Could not ${editing ? 'save the changes' : 'create the event'}. Check your connection and try again.`;
     }
   };
-  const btn = h('button', { class: 'btn accent', type: 'button', onClick: submit }, 'Create event');
+  const btn = h('button', { class: 'btn accent', type: 'submit' }, editing ? 'Save changes' : 'Create event');
 
+  const form = h('form', { class: 'create', novalidate: true },
+    h('div', { class: 'col' },
+      h('div', { class: 'field' }, h('label', { for: 'evTitle' }, 'Name'), title),
+      h('div', { class: 'field' }, h('label', { for: 'evNotes' }, 'Details'), notes),
+      h('div', { class: 'row2' },
+        h('div', { class: 'field' }, h('label', { for: 'startT' }, 'No earlier than'), startSel),
+        h('div', { class: 'field' }, h('label', { for: 'endT' }, 'No later than'), endSel)),
+      h('div', { class: 'field' }, h('label', { for: 'tzSel' }, 'Time zone'), tzSel),
+      h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'durLbl' }, 'Meeting length'), durChips),
+      summary, err,
+      editing ? h('p', { class: 'lock-note', id: 'lockNote' }, 'The time zone and the kind of dates can’t change once an event exists. Everyone’s answers are kept: times outside new dates or hours are hidden, and come back if you add them again.') : null,
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, btn, editing ? h('button', { class: 'btn ghost', type: 'button', onClick: () => go('e-' + editId) }, 'Cancel') : null)),
+    h('div', { class: 'card col' },
+      h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Which days?'), modeSeg),
+      calBox));
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   v.append(
-    h('button', { class: 'back', type: 'button', onClick: () => go('') }, icon('left'), 'All events'),
-    h('h1', { style: 'font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.03em;margin-block:10px 22px' }, 'New event'),
-    h('div', { class: 'create' },
-      h('div', { class: 'col' },
-        h('div', { class: 'field' }, h('label', { for: 'evTitle' }, 'Name'), title),
-        h('div', { class: 'field' }, h('label', { for: 'evNotes' }, 'Details'), notes),
-        h('div', { class: 'row2' },
-          h('div', { class: 'field' }, h('label', { for: 'startT' }, 'No earlier than'), startSel),
-          h('div', { class: 'field' }, h('label', { for: 'endT' }, 'No later than'), endSel)),
-        h('div', { class: 'field' }, h('label', { for: 'tzSel' }, 'Time zone'), tzSel),
-        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Meeting length'), durChips),
-        summary, err,
-        h('div', {}, btn)),
-      h('div', { class: 'card col' },
-        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Which days?'), modeSeg),
-        calBox)));
+    h('button', { class: 'back', type: 'button', onClick: () => go(editing ? 'e-' + editId : '') }, icon('left'), editing ? 'Back to the event' : 'All events'),
+    h('h1', { style: 'font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.03em;margin-block:10px 22px' }, editing ? 'Edit event' : 'New event'),
+    form);
   drawDur(); drawMode(); drawCal(); drawSummary();
-  setTimeout(() => title.focus(), 50);
+  if (!editing) title.focus({ preventScroll: true });
+}
+function notFound(v, id) {
+  const failed = Store.failed.get(id);
+  if (failed) {
+    const off = failed === 'offline';
+    v.append(h('div', { class: 'empty err', role: 'alert' },
+      h('div', {}, h('b', {}, off ? 'You’re offline' : 'This event didn’t load'),
+        h('p', {}, off ? 'This device hasn’t opened this event before, so there’s no copy to show. It opens as soon as you’re back online.' : `Overlap couldn’t reach the server (${failed}). Check your connection and try again.`)),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+        h('button', { class: 'btn accent', type: 'button', onClick: () => { Store.failed.delete(id); if (isOffline()) tryReconnect(); else loadEvent(id); render(); } }, 'Try again'),
+        h('button', { class: 'btn', type: 'button', onClick: () => go('') }, 'See all events'))));
+    return;
+  }
+  v.append(h('div', { class: 'empty' }, h('div', {}, h('b', {}, 'This event is not here'), h('p', {}, 'It may have been deleted, or the link was copied incompletely. Check the link with whoever sent it.')), h('button', { class: 'btn', type: 'button', onClick: () => go('') }, 'See all events')));
 }
 
 /* ---------------- event page ---------------- */
@@ -1186,12 +1593,24 @@ let E = null;
 function renderEventRoute(v) {
   const ev = getEvent(route.id);
   if (!ev) {
-    if (!Store.missing.has(route.id) && Store.mode !== 'local') { v.append(h('div', { class: 'skeleton', style: 'height:60vh' })); return; }
-    v.append(h('div', { class: 'empty' }, h('div', {}, h('b', {}, 'This event is not here'), h('p', {}, 'It may have been deleted, or the link was copied incompletely.')), h('button', { class: 'btn', type: 'button', onClick: () => go('') }, 'See all events')));
+    if (!Store.missing.has(route.id) && !Store.failed.has(route.id) && Store.mode !== 'local') { v.append(h('div', { class: 'skeleton', style: 'height:60vh', 'aria-busy': 'true', 'aria-label': 'Loading the event' })); return; }
+    notFound(v, route.id);
     return;
   }
   E = new EventView(v, ev);
 }
+
+/** Rebuilds part of the page without losing keyboard focus: the element with the same data-fk gets it back. */
+function keepFocus(box, rebuild) {
+  const a = document.activeElement, key = a && box.contains(a) ? a.dataset.fk : null;
+  rebuild();
+  if (key) { const el = box.querySelector(`[data-fk="${CSS.escape(key)}"]`); if (el) el.focus({ preventScroll: true }); }
+}
+// Polling slows down when nothing is happening: every 5 s while people are active, then 15 s, then 30 s.
+let lastChange = Date.now(), lastActivity = Date.now();
+['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
+const pollDelay = () => { const idle = Date.now() - Math.max(lastChange, lastActivity); return idle < 120000 ? 5000 : idle < 600000 ? 15000 : 30000; };
+const COARSE = matchMedia('(pointer: coarse)').matches;
 
 class EventView {
   constructor(root, ev) {
@@ -1202,35 +1621,38 @@ class EventView {
     this.dirty = false; this.saving = false; this.again = false;
     this.mode = 'y'; this.showLocal = false; this.hidden = new Set();
     this.durOverride = null; this.pickIdx = -1; this.focusUid = null;
-    this.tab = 'you'; this.cur = 0;
+    this.tab = 'you'; this.cur = 0; this.hcur = 0;
+    this.hintOff = LS.get('overlap.hint.v1', false) || !!mine;
     this.offset = tzOffset(this.M.slot[0] * SLOT, ev.tz) !== tzOffset(this.M.slot[0] * SLOT, LOCAL_TZ);
     this.cleanup = [];
     this.build();
   }
   get readOnly() { return !Store.canWrite || !Store.me.id; }
   get displayTz() { return this.showLocal ? LOCAL_TZ : this.ev.tz; }
-  destroy() { if (this.dirty) this.flush(); this.cleanup.forEach((f) => f()); hideTip(); }
+  get isSample() { return this.ev.id === SAMPLE_ID; }
+  destroy() { this.dead = true; if (this.dirty) this.flush(); this.cleanup.forEach((f) => f()); clearTimeout(this.saveT); hideTip(); }
 
   build() {
     const ev = this.ev;
-    const isMine = ev.createdBy && ev.createdBy === Store.me.id;
     this.headEl = h('div', { class: 'ev-head' });
     this.finalEl = h('div');
     this.infoEl = h('div');
     this.tabsEl = h('div', { class: 'tabs' });
-    this.mineGrid = h('div', { class: 'grid mine intro', role: 'grid', 'aria-label': 'Your availability. Drag to paint.' });
-    this.heatGrid = h('div', { class: 'grid heat intro', role: 'grid', 'aria-label': 'Group availability heatmap' });
-    this.mineScroll = h('div', { class: 'gscroll', tabindex: 0, 'aria-label': 'Your availability grid. Use arrow keys to move and Space to paint.' }, this.mineGrid);
-    this.heatScroll = h('div', { class: 'gscroll' }, this.heatGrid);
-    this.saveEl = h('span', { class: 'save ok' }, this.readOnly ? 'View only' : 'Saved');
+    this.mineGrid = h('div', { class: 'grid mine intro' });
+    this.heatGrid = h('div', { class: 'grid heat intro' });
+    this.mineScroll = h('div', { class: 'gscroll', tabindex: 0, role: 'application', 'aria-roledescription': 'availability grid', 'aria-label': 'Your availability', 'aria-describedby': 'mineKeys' }, this.mineGrid);
+    this.heatScroll = h('div', { class: 'gscroll', tabindex: 0, role: 'application', 'aria-roledescription': 'heatmap', 'aria-label': 'Everyone’s availability', 'aria-describedby': 'heatKeys' }, this.heatGrid);
+    const queued = !this.readOnly && myStored(ev.id) && Outbox.has(ev.id);
+    this.saveEl = h('span', { class: queued ? 'save queued ok' : 'save ok', role: 'status' }, this.readOnly ? 'View only' : queued ? 'Saved on this device · sends when online' : 'Saved');
     this.peopleEl = h('div', { class: 'lst' });
-    this.bestEl = h('ol', { class: 'best-list' });
+    this.bestEl = h('ol', { class: 'best-list', 'aria-label': 'Best times' });
     this.calEl = h('div', { class: 'calbox' });
     this.legendEl = h('div', { class: 'legend' });
     this.peopleHead = h('small');
+    this.hintEl = h('div');
 
     const alias = h('input', { class: 'input', id: 'aliasIn', placeholder: 'Your name, so others know who you are', value: this.draft.alias, maxlength: 60, autocomplete: 'name', disabled: !Store.me.id });
-    alias.addEventListener('input', () => { this.draft.alias = alias.value.trim(); Ident.name = this.draft.alias; LS.set('overlap.me.v1', Ident); this.queueSave(); });
+    alias.addEventListener('input', () => { this.draft.alias = alias.value.trim(); alias.classList.toggle('need', false); if (!this.isSample) { Ident.name = this.draft.alias; LS.set('overlap.me.v1', Ident); } this.queueSave(); });
     const note = h('textarea', { class: 'input', id: 'noteIn', rows: 2, maxlength: 280, placeholder: 'Add a note for the group, like "can only do the first 30 minutes"', disabled: !Store.me.id }, this.draft.note);
     note.addEventListener('input', () => { this.draft.note = note.value; this.queueSave(); });
     this.aliasIn = alias; this.noteIn = note;
@@ -1242,48 +1664,58 @@ class EventView {
       h('button', { class: 'btn sm ghost', type: 'button', onClick: () => this.clearMine() }, 'Clear'));
 
     this.durSel = h('select', { class: 'input', id: 'durSel', style: 'width:auto;padding:5px 8px;font-size:13px', 'aria-label': 'Meeting length' },
-      DURATIONS.filter((d) => d <= ev.endMin - ev.startMin).map((d) => h('option', { value: d, selected: d === ev.duration }, d < 60 ? `${d} min` : `${d / 60} hr`)));
+      DURATIONS.filter((d) => d <= ev.endMin - ev.startMin).map((d) => h('option', { value: d, selected: d === ev.duration }, durLabel(d))));
     this.durSel.addEventListener('change', () => { this.durOverride = +this.durSel.value; this.pickIdx = -1; this.refreshBest(); this.drawPick(); });
 
-    const youPane = h('section', { class: 'pane you', 'data-pane': 'you' },
-      h('div', { class: 'pane-h' }, h('h2', {}, 'Your availability'), this.saveEl),
+    const youPane = h('section', { class: 'pane you', 'data-pane': 'you', 'aria-labelledby': 'youH' },
+      h('div', { class: 'pane-h' }, h('h2', { id: 'youH' }, 'Your availability'), this.saveEl),
+      this.hintEl,
       h('div', { class: 'ident' }, h('label', { class: 'lbl', for: 'aliasIn' }, 'Responding as'), alias),
       h('div', { class: 'toolbar' }, this.paintSeg, tools),
       this.mineScroll,
+      h('p', { class: 'muted', id: 'mineKeys', style: 'font-size:12px;margin-top:-6px' }, COARSE
+        ? 'Drag across the cells to paint. To scroll the grid, drag the times on the left.'
+        : 'Drag to paint, or use the arrow keys and Space. Hold Shift with the arrows to paint as you move. 1, 2 and 3 pick Available, If needed and Erase.'),
       h('div', { class: 'field' }, h('label', { for: 'noteIn' }, 'Note'), note),
       this.calEl);
-    const groupPane = h('section', { class: 'pane group', 'data-pane': 'group' },
-      h('div', { class: 'pane-h' }, h('h2', {}, 'Everyone'), this.legendEl),
+    const groupPane = h('section', { class: 'pane group', 'data-pane': 'group', 'aria-labelledby': 'grpH' },
+      h('div', { class: 'pane-h' }, h('h2', { id: 'grpH' }, 'Everyone'), this.legendEl),
       this.heatScroll,
+      h('p', { class: 'sr', id: 'heatKeys' }, 'Use the arrow keys to hear who is free at each time.'),
       h('div', { class: 'sub-h' }, h('h3', {}, 'People'), this.peopleHead),
-      h('p', { class: 'muted', style: 'margin-top:-8px' }, 'Hover a name to see only their times. Star the people who must attend.'),
+      h('p', { class: 'muted', style: 'margin-top:-8px' }, COARSE ? 'Tap a name to see only their times. Star the people who must attend.' : 'Hover or focus a name to see only their times. Star the people who must attend.'),
       this.peopleEl);
-    const bestPane = h('section', { class: 'pane best', 'data-pane': 'best' },
-      h('div', { class: 'pane-h' }, h('h2', {}, 'Best times'), this.durSel),
+    const bestPane = h('section', { class: 'pane best', 'data-pane': 'best', 'aria-labelledby': 'bestH' },
+      h('div', { class: 'pane-h' }, h('h2', { id: 'bestH' }, 'Best times'), this.durSel),
       this.bestHint = h('p', { class: 'muted' }),
       this.bestEl);
     this.panes = { you: youPane, group: groupPane, best: bestPane };
 
     this.root.append(this.headEl, this.finalEl, this.infoEl, this.tabsEl, h('div', { class: 'panes' }, youPane, groupPane, bestPane));
-    this.drawHead(); this.drawTabs(); this.drawInfo();
+    this.drawHead(); this.drawTabs(); this.drawInfo(); this.drawHint();
     this.buildGrid(this.mineGrid, true); this.buildGrid(this.heatGrid, false);
     this.busy = Cals.busyFor(this.M);
     this.paintMine(); this.refreshGroup(); this.drawCals(); this.drawFinal();
-    setTimeout(() => { this.mineGrid.classList.remove('intro'); this.heatGrid.classList.remove('intro'); }, 1400);
+    const introT = setTimeout(() => { this.mineGrid.classList.remove('intro'); this.heatGrid.classList.remove('intro'); }, 1400);
+    this.cleanup.push(() => clearTimeout(introT));
     // Scroll to the first painted row or the morning
     requestAnimationFrame(() => {
       const firstRow = this.firstRowOfInterest();
       const cell = this.mineCells[firstRow];
+      this.cur = firstRow; this.hcur = firstRow;
       if (cell && firstRow > 4) { const t = Math.max(0, cell.offsetTop - 60); this.mineScroll.scrollTop = t; this.heatScroll.scrollTop = t; }
     });
     this.bindMine(); this.bindHeat();
     const onBefore = () => { if (this.dirty) this.flush(); };
     window.addEventListener('pagehide', onBefore); this.cleanup.push(() => window.removeEventListener('pagehide', onBefore));
-    if (ev.id !== SAMPLE_ID && Store.mode === 'live') {
-      const poll = setInterval(() => { if (document.visibilityState === 'visible') loadEvent(this.ev.id); }, 5000);
-      const onVis = () => { if (document.visibilityState === 'visible') loadEvent(this.ev.id); };
+    if (!this.isSample && Store.mode !== 'local') {
+      // Check for new responses: often while people are active, less often when the page sits idle, never while hidden.
+      let pollT = null, stopped = false;
+      const tick = () => { if (stopped) return; if (document.visibilityState === 'visible' && isLive()) loadEvent(this.ev.id); pollT = setTimeout(tick, pollDelay()); };
+      pollT = setTimeout(tick, pollDelay());
+      const onVis = () => { if (document.visibilityState === 'visible' && isLive()) { lastActivity = Date.now(); loadEvent(this.ev.id); } };
       document.addEventListener('visibilitychange', onVis);
-      this.cleanup.push(() => { clearInterval(poll); document.removeEventListener('visibilitychange', onVis); });
+      this.cleanup.push(() => { stopped = true; clearTimeout(pollT); document.removeEventListener('visibilitychange', onVis); });
     }
   }
 
@@ -1291,48 +1723,78 @@ class EventView {
     let best = Infinity;
     for (let i = 0; i < this.M.slot.length; i++) if (this.draft.avail.has(this.M.slot[i])) best = Math.min(best, i % this.M.R);
     if (best === Infinity) { const r = (480 - this.ev.startMin) / 15; best = r > 0 ? r : 0; }
-    return best;
+    return Math.min(best, this.M.R - 1);
   }
 
   drawHead() {
     const ev = this.ev;
-    const ppl = respondersFor(ev.id).length;
-    const canDelete = ev.id !== SAMPLE_ID && isOrganizer(ev.id);
+    const ppl = this.allPeople ? this.allPeople().length : respondersFor(ev.id).length;
     const tzSeg = this.offset ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Show times in' },
-      h('button', { type: 'button', 'aria-pressed': String(!this.showLocal), onClick: () => this.setTzLocal(false) }, `${tzCity(ev.tz)} (${tzShort(ev.tz)})`),
-      h('button', { type: 'button', 'aria-pressed': String(this.showLocal), onClick: () => this.setTzLocal(true) }, `Mine (${tzShort(LOCAL_TZ)})`)) : null;
-    this.headEl.replaceChildren(
-      h('button', { class: 'back', type: 'button', onClick: () => go('') }, icon('left'), 'All events'),
+      h('button', { type: 'button', 'data-fk': 'tz-ev', 'aria-pressed': String(!this.showLocal), onClick: () => this.setTzLocal(false) }, `${tzCity(ev.tz)} (${tzShort(ev.tz)})`),
+      h('button', { type: 'button', 'data-fk': 'tz-me', 'aria-pressed': String(this.showLocal), onClick: () => this.setTzLocal(true) }, `Mine (${tzShort(LOCAL_TZ)})`)) : null;
+    const sig = JSON.stringify([ev.title, ev.notes, ev.dates, ev.startMin, ev.endMin, ev.duration, ev.tz, ppl, this.showLocal, isOrganizer(ev.id), Store.mode, !!myStored(ev.id)]);
+    if (sig === this.headSig) return;
+    this.headSig = sig;
+    keepFocus(this.headEl, () => this.headEl.replaceChildren(...nn(
+      h('button', { class: 'back', type: 'button', 'data-fk': 'back', onClick: () => go('') }, icon('left'), 'All events'),
       h('div', { class: 'ev-title-row' },
         h('h1', {}, ev.title),
         h('div', { class: 'ev-actions' },
-          ev.id === SAMPLE_ID ? h('span', { class: 'pill sample' }, 'Sample, not shared') : h('button', { class: 'btn', type: 'button', onClick: () => this.share() }, icon('link'), 'Copy invite link'),
-          canDelete ? h('button', { class: 'btn danger', type: 'button', onClick: () => this.confirmDelete() }, 'Delete') : null)),
+          this.isSample ? h('span', { class: 'pill sample' }, 'Sample, not shared') : h('button', { class: 'btn', type: 'button', 'data-fk': 'share', 'aria-keyshortcuts': 'i', onClick: () => this.share() }, icon('link'), 'Invite people'),
+          h('button', { class: 'btn', type: 'button', 'data-fk': 'more', 'aria-label': 'More actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onClick: (e) => this.moreMenu(e.currentTarget) }, icon('dots')))),
       ev.notes ? h('p', { class: 'ev-notes' }, ev.notes) : null,
       h('div', { class: 'meta' },
         h('span', {}, icon('cal'), dateSummary(ev)),
-        h('span', {}, icon('clock'), `${fmtMin(ev.startMin)} – ${ev.endMin === 1440 ? 'midnight' : fmtMin(ev.endMin)} · ${ev.duration} min meeting`),
+        h('span', {}, icon('clock'), `${fmtMin(ev.startMin)} – ${ev.endMin === 1440 ? 'midnight' : fmtMin(ev.endMin)} · ${durLabel(ev.duration)} meeting`),
         h('span', {}, icon('globe'), tzCity(ev.tz)),
         h('span', {}, icon('ppl'), `${ppl} responded`),
-        tzSeg));
+        tzSeg))));
   }
-  setTzLocal(on) { this.showLocal = on; this.drawHead(); this.relabel(); this.refreshBest(); this.drawFinal(); }
+  moreMenu(anchor) {
+    const ev = this.ev, org = isOrganizer(ev.id), mine = !!myStored(ev.id) || this.draft.avail.size || this.draft.maybe.size;
+    const off = isOffline() && !this.isSample;
+    popMenu(anchor, [
+      org ? { label: 'Edit event', icon: 'edit', kb: 'E', disabled: off, title: off ? 'Connect to edit the event' : null, fn: () => go('edit-' + ev.id) } : null,
+      !this.isSample ? { label: 'Invite people', icon: 'link', kb: 'I', fn: () => this.share() } : null,
+      { label: 'Download responses (.csv)', icon: 'table', fn: () => this.exportCsv() },
+      '-',
+      mine ? { label: 'Remove my response', icon: 'minus', disabled: off, fn: () => this.confirmRemove(Store.me.id) } : null,
+      !org && !this.isSample ? { label: 'Remove from my list', icon: 'x', fn: () => { forget(ev.id); Store.events.delete(ev.id); go(''); toast(`Removed “${ev.title}” from your list. The link still works.`); } } : null,
+      org && !this.isSample ? { label: 'Delete event', icon: 'trash', danger: true, disabled: off, fn: () => this.confirmDelete() } : null,
+    ], 'Event actions');
+  }
+  setTzLocal(on) { this.showLocal = on; this.drawHead(); this.relabel(); this.refreshBest(); this.drawFinal(); say(on ? `Showing times in your time zone, ${tzShort(LOCAL_TZ)}` : `Showing times in ${tzCity(this.ev.tz)} time`); }
   drawTabs() {
-    const mk = (k, label) => h('button', { type: 'button', 'aria-pressed': String(this.tab === k), onClick: () => { this.tab = k; this.drawTabs(); } }, label);
-    this.tabsEl.replaceChildren(h('div', { class: 'seg', role: 'group', 'aria-label': 'Section' }, mk('you', 'Your times'), mk('group', 'Everyone'), mk('best', 'Best times')));
+    const mk = (k, label) => h('button', { type: 'button', 'data-fk': 'tab-' + k, 'aria-pressed': String(this.tab === k), onClick: () => { this.tab = k; this.drawTabs(); } }, label);
+    keepFocus(this.tabsEl, () => this.tabsEl.replaceChildren(h('div', { class: 'seg', role: 'group', 'aria-label': 'Section' }, mk('you', 'Your times'), mk('group', 'Everyone'), mk('best', 'Best times'))));
     for (const k in this.panes) this.panes[k].classList.toggle('show', this.tab === k);
   }
   drawInfo() {
+    const key = Store.mode + (this.isSample ? 's' : '');
+    if (key === this.infoKey) return;
+    this.infoKey = key;
     this.infoEl.replaceChildren();
-    if (this.ev.id === SAMPLE_ID) return;
+    if (this.isSample) return;
     if (Store.mode === 'local') {
       this.infoEl.append(h('div', { class: 'banner info' }, h('span', { class: 'grow' }, 'This copy of Overlap has no shared backend, so this event and your times stay in this browser.')));
+    } else if (isOffline()) {
+      this.infoEl.append(h('div', { class: 'banner off', role: 'status' }, h('span', { class: 'grow' }, 'You’re offline. This is the event as you last saw it. You can keep painting your times: they’re saved on this device and sent when you’re back online.'),
+        h('button', { class: 'btn sm', type: 'button', onClick: () => tryReconnect() }, 'Try now')));
     }
   }
-  drawPaintSeg() {
-    const mk = (k, sw, label) => h('button', { type: 'button', 'aria-pressed': String(this.mode === k), onClick: () => { this.mode = k; this.drawPaintSeg(); } }, h('span', { class: 'swatch ' + sw }), label);
-    this.paintSeg.replaceChildren(mk('y', 'sw-yes', 'Available'), mk('m', 'sw-maybe', 'If needed'), mk('n', 'sw-erase', 'Erase'));
+  drawHint() {
+    this.hintEl.replaceChildren();
+    if (this.hintOff || this.readOnly || this.draft.avail.size || this.draft.maybe.size) return;
+    this.hintEl.append(h('div', { class: 'hint-box', role: 'note' },
+      h('div', {}, h('b', {}, this.isSample ? 'Try it out' : 'Add your times'),
+        h('ol', {}, h('li', {}, 'Type your name.'), h('li', {}, COARSE ? 'Drag across the times you’re free.' : 'Drag across the times you’re free. Switch to If needed for times that would work in a pinch.'), h('li', {}, 'That’s it. Overlap saves as you go.'))),
+      h('button', { class: 'ib', type: 'button', 'aria-label': 'Hide these tips', html: ICON.x, onClick: () => { this.hintOff = true; LS.set('overlap.hint.v1', true); this.drawHint(); this.aliasIn.focus(); } })));
   }
+  drawPaintSeg() {
+    const mk = (k, sw, label, n) => h('button', { type: 'button', 'aria-pressed': String(this.mode === k), 'aria-keyshortcuts': n, title: `${label} (${n})`, onClick: () => { this.mode = k; this.drawPaintSeg(); } }, h('span', { class: 'swatch ' + sw }), label);
+    this.paintSeg.replaceChildren(mk('y', 'sw-yes', 'Available', '1'), mk('m', 'sw-maybe', 'If needed', '2'), mk('n', 'sw-erase', 'Erase', '3'));
+  }
+  setPaintMode(k) { this.mode = k; this.drawPaintSeg(); say(`Painting: ${k === 'y' ? 'Available' : k === 'm' ? 'If needed' : 'Erase'}`); }
 
   buildGrid(g, mine) {
     const { R, C } = this.M, ev = this.ev;
@@ -1426,21 +1888,38 @@ class EventView {
     };
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
     g.addEventListener('pointerleave', () => { if (!drag) hideTip(); });
-    // keyboard
+    // keyboard: arrows move, Space or Enter paints, Shift+arrows paint while moving,
+    // Home/End jump to the start or end of the day, Page Up/Down move an hour
     this.mineScroll.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       const { R, C } = this.M; let c = Math.floor(this.cur / R), r = this.cur % R;
+      const paintHere = (i) => { const cur = this.cellVal(i); this.setCell(i, this.mode === 'n' ? 'n' : cur === this.mode && !e.shiftKey ? 'n' : this.mode); };
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); paintHere(this.cur); this.paintMine(); this.queueSave(); this.announceMine(); return; }
       if (e.key === 'ArrowDown') r = Math.min(R - 1, r + 1); else if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
       else if (e.key === 'ArrowRight') c = Math.min(C - 1, c + 1); else if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
-      else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); const cur = this.cellVal(this.cur); this.setCell(this.cur, this.mode === 'n' ? 'n' : cur === this.mode ? 'n' : this.mode); this.paintMine(); this.queueSave(); return; }
+      else if (e.key === 'Home') r = 0; else if (e.key === 'End') r = R - 1;
+      else if (e.key === 'PageDown') r = Math.min(R - 1, r + 4); else if (e.key === 'PageUp') r = Math.max(0, r - 4);
       else return;
-      e.preventDefault(); this.cur = c * R + r; this.drawCursor(true);
+      e.preventDefault();
+      const next = c * R + r;
+      if (e.shiftKey && /^Arrow/.test(e.key)) {
+        if (!this.shiftPainting) { paintHere(this.cur); this.shiftPainting = true; }
+        paintHere(next); this.paintMine(); this.queueSave();
+      }
+      this.cur = next; this.drawCursor(true); this.announceMine();
     });
-    this.mineScroll.addEventListener('focus', () => this.drawCursor(true));
-    this.mineScroll.addEventListener('blur', () => this.mineCells.forEach((x) => x.classList.remove('cur')));
+    this.mineScroll.addEventListener('keyup', (e) => { if (e.key === 'Shift') this.shiftPainting = false; });
+    this.mineScroll.addEventListener('focus', () => { if (this.mineScroll.matches(':focus-visible')) { this.drawCursor(true); this.announceMine(); } });
+    this.mineScroll.addEventListener('blur', () => { this.mineCells.forEach((x) => x.classList.remove('cur')); this.shiftPainting = false; });
   }
   drawCursor(show) {
     this.mineCells.forEach((x) => x.classList.remove('cur'));
     if (show) { const el = this.mineCells[this.cur]; el.classList.add('cur'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+  cellText(i) { const s = this.M.slot[i] * SLOT; return `${this.dayLabelFor(i)}, ${fmtRange(s, s + SLOT, this.displayTz)}`; }
+  announceMine() {
+    const v = this.cellVal(this.cur), b = this.busy.get(this.cur);
+    say(`${this.cellText(this.cur)}: ${v === 'y' ? 'available' : v === 'm' ? 'if needed' : 'not marked'}${b ? `. Busy on your calendar: ${b.join(', ')}` : ''}`);
   }
   mineHover(e) {
     const c = e.target.closest && e.target.closest('.c'); if (!c) { hideTip(); return; }
@@ -1452,6 +1931,20 @@ class EventView {
   }
   dayLabelFor(i) { const ds = this.ev.dates[Math.floor(i / this.M.R)]; return this.ev.mode === 'week' ? WDL[weekday(ds)] : fmtDay(ds); }
 
+  whoAt(i) {
+    const s = this.M.slot[i], ppl = this.people(), yes = [], may = [], no = [];
+    for (const p of ppl) (p.avail.has(s) ? yes : p.maybe.has(s) ? may : no).push(personName(p));
+    return { ppl, yes, may, no };
+  }
+  heatTip(i) {
+    const { ppl, yes, may, no } = this.whoAt(i), t = this.M.slot[i] * SLOT;
+    const kids = [h('b', {}, `${this.dayLabelFor(i)} · ${fmtRange(t, t + SLOT, this.displayTz)}`)];
+    if (!ppl.length) kids.push(h('div', { class: 'g' }, 'No responses yet.'));
+    if (yes.length) kids.push(h('div', { class: 'g' }, h('em', {}, `Available · ${yes.length}/${ppl.length}`), yes.join(', ')));
+    if (may.length) kids.push(h('div', { class: 'g' }, h('em', {}, 'If needed'), may.join(', ')));
+    if (no.length) kids.push(h('div', { class: 'g' }, h('em', {}, 'Unavailable'), no.join(', ')));
+    return kids;
+  }
   bindHeat() {
     const g = this.heatGrid;
     let lastHov = null;
@@ -1460,20 +1953,35 @@ class EventView {
       if (lastHov && lastHov !== c) lastHov.classList.remove('hov');
       if (!c) { hideTip(); return; }
       c.classList.add('hov'); lastHov = c;
-      const i = +c.dataset.i, s = this.M.slot[i];
-      const ppl = this.people(), yes = [], may = [], no = [];
-      for (const p of ppl) (p.avail.has(s) ? yes : p.maybe.has(s) ? may : no).push(personName(p));
-      const t = s * SLOT;
-      const kids = [h('b', {}, `${this.dayLabelFor(i)} · ${fmtRange(t, t + SLOT, this.displayTz)}`)];
-      if (!ppl.length) kids.push(h('div', { class: 'g' }, 'No responses yet.'));
-      if (yes.length) kids.push(h('div', { class: 'g' }, h('em', {}, `Available · ${yes.length}/${ppl.length}`), yes.join(', ')));
-      if (may.length) kids.push(h('div', { class: 'g' }, h('em', {}, 'If needed'), may.join(', ')));
-      if (no.length) kids.push(h('div', { class: 'g' }, h('em', {}, 'Unavailable'), no.join(', ')));
-      showTip(kids, e.clientX, e.clientY);
+      showTip(this.heatTip(+c.dataset.i), e.clientX, e.clientY);
     };
     g.addEventListener('pointermove', show);
     g.addEventListener('pointerdown', show);
     g.addEventListener('pointerleave', () => { hideTip(); if (lastHov) lastHov.classList.remove('hov'); });
+    // keyboard: move with the arrows to hear and see who is free at each time
+    const sc = this.heatScroll;
+    const drawK = (announce) => {
+      this.heatCells.forEach((x) => x.classList.remove('kcur'));
+      const el = this.heatCells[this.hcur]; el.classList.add('kcur'); el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const r = el.getBoundingClientRect(); showTip(this.heatTip(this.hcur), r.right - 4, r.bottom - 4);
+      if (announce) {
+        const { ppl, yes, may } = this.whoAt(this.hcur);
+        say(`${this.cellText(this.hcur)}: ${!ppl.length ? 'no responses yet' : yes.length === ppl.length ? 'everyone is free' : `${yes.length} of ${ppl.length} free${yes.length ? `, ${yes.join(', ')}` : ''}`}${may.length ? `. If needed: ${may.join(', ')}` : ''}`);
+      }
+    };
+    sc.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const { R, C } = this.M; let c = Math.floor(this.hcur / R), r = this.hcur % R;
+      if (e.key === 'ArrowDown') r = Math.min(R - 1, r + 1); else if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+      else if (e.key === 'ArrowRight') c = Math.min(C - 1, c + 1); else if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+      else if (e.key === 'Home') r = 0; else if (e.key === 'End') r = R - 1;
+      else if (e.key === 'PageDown') r = Math.min(R - 1, r + 4); else if (e.key === 'PageUp') r = Math.max(0, r - 4);
+      else if (e.key === 'Escape') { hideTip(); return; }
+      else return;
+      e.preventDefault(); this.hcur = c * R + r; drawK(true);
+    });
+    sc.addEventListener('focus', () => { if (sc.matches(':focus-visible')) drawK(true); });
+    sc.addEventListener('blur', () => { this.heatCells.forEach((x) => x.classList.remove('kcur')); hideTip(); });
   }
 
   people() {
@@ -1523,8 +2031,15 @@ class EventView {
   drawPeople(all) {
     this.peopleHead.textContent = all.length ? `${all.length} responded` : '';
     const req = new Set(this.ev.required);
+    const org = isOrganizer(this.ev.id);
+    const sig = JSON.stringify([all.map((p) => [p.uid, personName(p), p.note, p.avail.size, p.maybe.size, this.hidden.has(p.uid)]), [...req], org, Store.mode, Object.keys(Store.profiles).length]);
+    if (sig === this.peopleSig) return;
+    this.peopleSig = sig;
+    keepFocus(this.peopleEl, () => this.fillPeople(all, req, org));
+  }
+  fillPeople(all, req, org) {
     this.peopleEl.replaceChildren();
-    if (!all.length) { this.peopleEl.append(h('p', { class: 'muted' }, this.ev.id === SAMPLE_ID ? 'Nobody yet.' : 'Nobody has responded yet. Paint your own times, then share the invite link.')); return; }
+    if (!all.length) { this.peopleEl.append(h('p', { class: 'muted' }, this.isSample ? 'Nobody yet.' : 'Nobody has responded yet. Paint your own times, then share the invite link.')); return; }
     all.sort((a, b) => (b.uid === Store.me.id) - (a.uid === Store.me.id) || personName(a).localeCompare(personName(b)));
     for (const p of all) {
       const hrs = (p.avail.size * 15) / 60;
@@ -1535,20 +2050,46 @@ class EventView {
           h('div', { class: 'nm' }, personName(p)),
           h('div', { class: 'nt' }, p.note ? `“${p.note}”` : `${hrs % 1 ? hrs.toFixed(2).replace(/0$/, '') : hrs} h available${p.maybe.size ? ` · ${(p.maybe.size * 15) / 60} h if needed` : ''}`)),
         h('div', { class: 'ctl' },
-          h('button', { class: 'ib', type: 'button', 'aria-pressed': String(req.has(p.uid)), title: req.has(p.uid) ? 'Must attend. Click to make optional' : 'Mark as must attend', 'aria-label': `Must attend: ${personName(p)}`, html: req.has(p.uid) ? ICON.star : ICON.starO, onClick: () => this.toggleRequired(p.uid) }),
-          h('button', { class: 'ib eye', type: 'button', 'aria-pressed': String(!off), title: off ? 'Include in heatmap' : 'Leave out of heatmap', 'aria-label': `Include ${personName(p)}`, html: off ? ICON.eyeOff : ICON.eye, onClick: () => { off ? this.hidden.delete(p.uid) : this.hidden.add(p.uid); this.refreshGroup(); } })));
-      row.addEventListener('pointerenter', () => { if (off) return; this.focusUid = p.uid; this.refreshGroup(); });
-      row.addEventListener('pointerleave', () => { if (this.focusUid) { this.focusUid = null; this.refreshGroup(); } });
+          h('button', { class: 'ib', type: 'button', 'data-fk': 'req-' + p.uid, 'aria-pressed': String(req.has(p.uid)), title: req.has(p.uid) ? 'Must attend. Click to make optional' : 'Mark as must attend', 'aria-label': `Must attend: ${personName(p)}`, html: req.has(p.uid) ? ICON.star : ICON.starO, onClick: () => this.toggleRequired(p.uid) }),
+          h('button', { class: 'ib eye', type: 'button', 'data-fk': 'eye-' + p.uid, 'aria-pressed': String(!off), title: off ? 'Include in heatmap' : 'Leave out of heatmap', 'aria-label': `Include ${personName(p)} in the heatmap`, html: off ? ICON.eyeOff : ICON.eye, onClick: () => { off ? this.hidden.delete(p.uid) : this.hidden.add(p.uid); this.refreshGroup(); } }),
+          org && p.uid !== Store.me.id ? h('button', { class: 'ib rm', type: 'button', 'data-fk': 'rm-' + p.uid, title: 'Remove this response', 'aria-label': `Remove ${personName(p)}’s response`, html: ICON.x, onClick: () => this.confirmRemove(p.uid) }) : null));
+      const focusOn = () => { if (off || this.focusUid === p.uid) return; this.focusUid = p.uid; this.refreshGroup(); };
+      const focusOff = () => { if (this.focusUid) { this.focusUid = null; this.refreshGroup(); } };
+      row.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') focusOn(); });
+      row.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') focusOff(); });
+      row.addEventListener('focusin', focusOn);
+      row.addEventListener('focusout', (e) => { if (!row.contains(e.relatedTarget)) focusOff(); });
+      // on touch screens, a tap on the name shows only that person's times; another tap shows everyone again
+      row.addEventListener('click', (e) => { if (e.target.closest('button') || !COARSE) return; this.focusUid === p.uid ? focusOff() : focusOn(); });
       this.peopleEl.append(row);
     }
+  }
+  confirmRemove(uid) {
+    const me = uid === Store.me.id;
+    const p = this.allPeople().find((x) => x.uid === uid) || { uid };
+    modal((close) => [h('h3', {}, me ? 'Remove your response?' : `Remove ${personName(p)}’s response?`),
+      h('p', {}, me ? 'Your times and note are taken off this event for everyone. You can paint them again later.' : 'Their times and note are taken off this event for everyone. They can add them again from the invite link.'),
+      h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onClick: close }, 'Keep it'),
+        h('button', { class: 'btn danger', type: 'button', onClick: async () => {
+          try {
+            if (me) { this.removing = true; clearTimeout(this.saveT); this.dirty = false; this.again = false; while (this.saving) await new Promise((r) => setTimeout(r, 50)); }
+            await deleteResponse(this.ev.id, uid);
+            this.removing = false;
+            if (me) { this.draft.avail = new Set(); this.draft.maybe = new Set(); this.draft.note = ''; this.noteIn.value = ''; this.paintMine(); this.setSave('ok', 'Not responded'); }
+            this.hidden.delete(uid); if (this.focusUid === uid) this.focusUid = null;
+            close(); this.refreshGroup(); toast(me ? 'Your response was removed' : 'Response removed');
+            if (!document.activeElement || document.activeElement === document.body) (this.peopleEl.querySelector('button') || this.heatScroll).focus({ preventScroll: true });
+          } catch (e) { this.removing = false; close(); toast(e.offline ? 'You’re offline. Try again when you’re connected.' : e.message || 'Could not remove the response.'); }
+        } }, 'Remove'))], { alert: true });
   }
   async toggleRequired(uid) {
     const req = new Set(this.ev.required);
     req.has(uid) ? req.delete(uid) : req.add(uid);
     this.ev.required = [...req];
+    if (!isOrganizer(this.ev.id)) this.localReq = [...req];
     this.refreshGroup();
-    if (!isOrganizer(this.ev.id)) return;
-    try { await patchEvent(this.ev.id, { required: [...req] }); } catch { toast('Could not save that change. It applies on this screen only.'); }
+    if (!isOrganizer(this.ev.id)) { if (!this.reqHinted) { this.reqHinted = true; toast('Stars you set apply on this screen only. The organizer’s stars are shared.'); } return; }
+    try { await patchEvent(this.ev.id, { required: [...req] }); } catch (e) { toast(e.offline ? 'You’re offline, so this star applies on this screen only for now.' : 'Could not save that change. It applies on this screen only.'); }
   }
 
   refreshBest() {
@@ -1562,6 +2103,7 @@ class EventView {
     const animate = this.bestSig == null || this.bestSig.split('|')[0] !== sig.split('|')[0];
     this.bestSig = sig;
     this.bestEl.classList.toggle('still', !animate);
+    const focusKey = this.bestEl.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
     this.bestEl.replaceChildren();
     if (ppl.length && !this.best.length) this.bestEl.append(h('li', { class: 'muted' }, req.size ? 'No window fits everyone marked must-attend. Try a shorter meeting or unstar someone.' : 'No window of this length has anyone free yet.'));
     const N = ppl.length;
@@ -1569,19 +2111,21 @@ class EventView {
       const s = this.M.slot[b.c * this.M.R + b.r] * SLOT, e = s + b.k * SLOT;
       const whoTxt = b.full.length === N ? 'Everyone can make it' : [`${b.full.length} of ${N} available`, b.maybe.length ? `${b.maybe.map(personName).join(', ')} if needed` : null, b.out.length && b.out.length <= 3 ? `missing ${b.out.map(personName).join(', ')}` : null].filter(Boolean).join(' · ');
       const isFinal = this.ev.final && this.ev.final.start === Math.round(s / SLOT) && this.ev.final.len === b.k;
-      const li = h('li', { class: 'bt' + (idx === this.pickIdx ? ' sel' : ''), style: { '--i': String(idx) }, tabindex: 0 },
+      const li = h('li', { class: 'bt' + (idx === this.pickIdx ? ' sel' : ''), style: { '--i': String(idx) }, tabindex: 0, 'data-fk': `bt-${b.c}-${b.r}`, 'aria-label': `${idx === 0 ? 'Top pick' : `Number ${idx + 1}`}: ${this.dayLabelFor(b.c * this.M.R)}, ${fmtRange(s, e, this.displayTz)}. ${whoTxt}${isFinal ? '. Locked in' : ''}` },
         h('span', { class: 'rk' }, idx === 0 ? 'Top pick' : `#${idx + 1}`),
         h('span', { class: 'when' }, `${this.dayLabelFor(b.c * this.M.R)} · ${fmtRange(s, e, this.displayTz)}`),
         h('span', { class: 'bar2', 'aria-hidden': 'true' }, h('i', { style: { width: (b.full.length / N) * 100 + '%' } }), h('i', { class: 'mb', style: { width: (b.maybe.length / N) * 100 + '%' } })),
         h('span', { class: 'who' }, whoTxt),
         h('span', { class: 'acts' },
           isFinal ? h('span', { class: 'pill ok' }, 'Locked in') :
-          h('button', { class: 'btn sm', type: 'button', disabled: !isOrganizer(this.ev.id), title: isOrganizer(this.ev.id) ? null : 'Only the organizer can lock in a time', onClick: (ev) => { ev.stopPropagation(); this.lockIn(b); } }, icon('lock'), 'Lock in')));
+          isOrganizer(this.ev.id) ? h('button', { class: 'btn sm', type: 'button', 'data-fk': `lk-${b.c}-${b.r}`, onClick: (ev) => { ev.stopPropagation(); this.lockIn(b); } }, icon('lock'), 'Lock in') : null));
       const sel = () => { this.pickIdx = idx; $$('.bt', this.bestEl).forEach((x, j) => x.classList.toggle('sel', j === idx)); this.drawPick(true); };
       li.addEventListener('click', sel);
       li.addEventListener('keydown', (k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); sel(); } });
       this.bestEl.append(li);
     });
+    if (focusKey) this.bestEl.querySelector(`[data-fk="${focusKey}"]`)?.focus({ preventScroll: true });
+    if (this.best.length && !isOrganizer(this.ev.id) && !this.isSample) this.bestEl.append(h('li', { class: 'muted', style: 'font-size:12.5px' }, 'Only the organizer can lock in a time.'));
     this.drawPick(false);
   }
   drawPick(scroll) {
@@ -1603,10 +2147,10 @@ class EventView {
   }
   async lockIn(b) {
     const start = this.M.slot[b.c * this.M.R + b.r];
-    try { await patchEvent(this.ev.id, { final: { start, len: b.k } }); if (this.ev.id === SAMPLE_ID) { this.ev = getEvent(SAMPLE_ID); } toast('Time locked in. Add it to your calendar from the banner.'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-    catch { toast('Could not lock in the time. Check your access and try again.'); }
+    try { await patchEvent(this.ev.id, { final: { start, len: b.k } }); if (this.isSample) { this.ev = getEvent(SAMPLE_ID); } toast('Time locked in. Add it to your calendar from the banner.'); window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); setTimeout(() => E?.finalEl.querySelector('a, button')?.focus({ preventScroll: true }), 80); }
+    catch (e) { toast(e.offline ? 'You’re offline. Try again when you’re connected.' : 'Could not lock in the time. Check your access and try again.'); }
   }
-  async unlock() { try { await patchEvent(this.ev.id, { final: null }); } catch { toast('Could not reopen the event.'); } }
+  async unlock() { try { await patchEvent(this.ev.id, { final: null }); toast('Reopened. Pick another time when you’re ready.'); } catch (e) { toast(e.offline ? 'You’re offline. Try again when you’re connected.' : 'Could not reopen the event.'); } }
   finalTimes() {
     const f = this.ev.final; if (!f) return null;
     const i = this.M.index.get(f.start);
@@ -1614,7 +2158,12 @@ class EventView {
     return { s, e: s + f.len * SLOT, i };
   }
   drawFinal() {
+    const sig = JSON.stringify([this.ev.final, this.displayTz, isOrganizer(this.ev.id)]);
+    if (sig === this.finalSig) return;
+    this.finalSig = sig;
+    const focusKey = this.finalEl.contains(document.activeElement) ? document.activeElement.dataset.fk : null;
     this.finalEl.replaceChildren();
+    if (focusKey) queueMicrotask(() => this.finalEl.querySelector(`[data-fk="${focusKey}"]`)?.focus({ preventScroll: true }));
     $$('.box.fin', this.heatGrid).forEach((x) => x.remove());
     $$('.box.fin', this.mineGrid).forEach((x) => x.remove());
     const ft = this.finalTimes(); if (!ft) return;
@@ -1628,22 +2177,14 @@ class EventView {
     const g = gcalUrl(this.ev, ft.s, ft.e), o = outlookUrl(this.ev, ft.s, ft.e);
     this.finalEl.append(h('div', { class: 'banner final' },
       h('div', { class: 'grow' }, h('div', { class: 'lbl' }, 'Locked in'), h('div', { class: 'when' }, `${day} · ${fmtRange(ft.s, ft.e, tz)} ${tzShort(tz, ft.s)}`)),
-      h('a', { class: 'btn sm', href: g, target: '_blank', rel: 'noopener' }, 'Google Calendar'),
-      h('a', { class: 'btn sm', href: o, target: '_blank', rel: 'noopener' }, 'Outlook'),
-      h('button', { class: 'btn sm', type: 'button', onClick: () => this.showIcs(ft) }, 'Apple / .ics'),
-      isOrganizer(this.ev.id) ? h('button', { class: 'btn sm', type: 'button', onClick: () => this.unlock() }, 'Reopen') : null));
-  }
-  showIcs(ft) {
-    const text = buildIcs(this.ev, ft.s, ft.e);
-    modal((close) => {
-      const ta = h('textarea', { class: 'input mono', id: 'icsText', rows: 8, readonly: true, style: 'font-size:12px' }, text);
-      return [h('h3', {}, 'Add to Apple Calendar or any app'), h('p', {}, 'Copy this text, paste it into a plain-text file named overlap.ics, and open the file. Your calendar app adds the event.'), ta,
-        h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onClick: close }, 'Done'),
-          h('button', { class: 'btn accent', type: 'button', onClick: async () => { if (!(await copyText(text, 'Calendar text copied'))) { ta.select(); toast('Press Ctrl+C or ⌘C to copy'); } } }, 'Copy'))];
-    });
+      h('a', { class: 'btn sm', href: g, target: '_blank', rel: 'noopener', 'data-fk': 'gcal' }, 'Google Calendar'),
+      h('a', { class: 'btn sm', href: o, target: '_blank', rel: 'noopener', 'data-fk': 'ocal' }, 'Outlook'),
+      h('button', { class: 'btn sm', type: 'button', 'data-fk': 'ics', onClick: () => { download(`${slug(this.ev.title)}.ics`, buildIcs(this.ev, ft.s, ft.e), 'text/calendar'); toast('Calendar file downloaded. Open it to add the event.'); } }, icon('down'), 'Apple / .ics'),
+      isOrganizer(this.ev.id) ? h('button', { class: 'btn sm', type: 'button', 'data-fk': 'reopen', onClick: () => this.unlock() }, 'Reopen') : null));
   }
 
   update(ev) {
+    if (this.localReq && !isOrganizer(ev.id)) ev.required = this.localReq;
     this.ev = ev;
     if (!this.dirty && !this.saving) {
       const mine = myStored(ev.id);
@@ -1656,29 +2197,41 @@ class EventView {
       }
     }
     this.refreshGroup(); this.drawFinal(); this.drawInfo();
+    if (this.saveEl.classList.contains('queued') && isLive() && !Outbox.has(ev.id)) this.setSave('ok', 'Saved');
   }
 
   queueSave() {
     this.refreshGroup();
     if (!Store.me.id) return;
-    if (this.readOnly && this.ev.id !== SAMPLE_ID) { this.setSave('bad', 'Not saved · view only'); return; }
+    if (this.readOnly && !this.isSample) { this.setSave('bad', 'Not saved · view only'); return; }
+    if (this.hintEl.firstChild && (this.draft.avail.size || this.draft.maybe.size)) { this.hintOff = true; this.drawHint(); }
+    // nudge once: painted times without a name show up as "Someone"
+    if (!this.isSample && !this.draft.alias && (this.draft.avail.size || this.draft.maybe.size) && !this.nudged) {
+      this.nudged = true; this.aliasIn.classList.add('need');
+      toast('Add your name so others know whose times these are', { label: 'Add name', fn: () => { this.tab = 'you'; this.drawTabs(); this.aliasIn.focus(); } });
+    }
     this.dirty = true; this.setSave('busy', 'Saving…');
     clearTimeout(this.saveT); this.saveT = setTimeout(() => this.flush(), 700);
   }
   async flush() {
     clearTimeout(this.saveT);
+    if (this.removing) return;
     if (this.saving) { this.again = true; return; }
     this.saving = true; this.dirty = false;
     const payload = { avail: [...this.draft.avail].sort((a, b) => a - b), maybe: [...this.draft.maybe].sort((a, b) => a - b), note: this.draft.note.slice(0, 280), alias: this.draft.alias.slice(0, 60), at: Date.now() };
     this.lastSentAt = payload.at;
-    try { await saveResponse(this.ev.id, payload); this.setSave('ok', this.ev.id === SAMPLE_ID ? 'Saved on this screen' : Store.mode === 'local' ? 'Saved in this browser' : 'Saved'); }
-    catch (e) {
+    try {
+      const how = await saveResponse(this.ev.id, payload);
+      if (how === 'queued') this.setSave('queued ok', 'Saved on this device · sends when online');
+      else this.setSave('ok', this.isSample ? 'Saved on this screen' : Store.mode === 'local' ? 'Saved in this browser' : 'Saved');
+    } catch (e) {
       if (e?.status === 404) this.setSave('bad', 'Not saved · event was deleted');
       else if (e?.status && e.status < 500) { this.setSave('bad', 'Not saved'); toast(e.message); }
+      else if (this.dead) Outbox.put(this.ev.id, payload); // this page was closed: send it on the next visit
       else { this.setSave('bad', 'Not saved · retrying'); this.dirty = true; this.saveT = setTimeout(() => this.flush(), 2500 + Math.random() * 1000); }
     }
     this.saving = false;
-    if (this.again) { this.again = false; this.flush(); }
+    if (this.again && !this.dead) { this.again = false; this.flush(); }
   }
   setSave(cls, text) { this.saveEl.className = 'save ' + cls; this.saveEl.textContent = text; }
 
@@ -1698,8 +2251,7 @@ class EventView {
     const prev = { avail: new Set(this.draft.avail), maybe: new Set(this.draft.maybe) };
     for (const s of this.M.slot) { this.draft.avail.delete(s); this.draft.maybe.delete(s); }
     this.paintMine(); this.queueSave();
-    const t = $('#toast'); t.replaceChildren('Cleared your times ', h('button', { class: 'btn sm', type: 'button', style: 'margin-left:8px;pointer-events:auto', onClick: () => { this.draft.avail = prev.avail; this.draft.maybe = prev.maybe; this.paintMine(); this.queueSave(); t.classList.remove('on'); } }, 'Undo'));
-    t.style.pointerEvents = 'auto'; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents = ''; }, 5000);
+    toast('Cleared your times', { label: 'Undo', fn: () => { this.draft.avail = prev.avail; this.draft.maybe = prev.maybe; this.paintMine(); this.queueSave(); } });
   }
 
   drawCals() {
@@ -1729,7 +2281,7 @@ class EventView {
         h('button', { class: 'ib', type: 'button', title: 'Remove calendar', 'aria-label': `Remove ${c.name}`, html: ICON.x, onClick: () => { Cals.list = Cals.list.filter((x) => x !== c); Cals.save(); this.onCalsChanged(); } }))));
     const allDay = h('input', { type: 'checkbox', id: 'allDayChk', checked: Cals.allDay });
     allDay.addEventListener('change', () => { Cals.allDay = allDay.checked; Cals.save(); this.onCalsChanged(); });
-    box.append(
+    box.append(...nn(
       h('div', { class: 'sub-h' }, h('h3', {}, 'Your calendars'), h('small', {}, h('span', { class: 'swatch sw-busy', style: 'vertical-align:-2px;margin-right:6px' }), 'busy')),
       drop, ...rows,
       Cals.list.length ? h('label', { class: 'check', for: 'allDayChk' }, allDay, 'Count all-day events as busy') : null,
@@ -1737,7 +2289,7 @@ class EventView {
         h('ul', {},
           h('li', {}, h('b', {}, 'Google Calendar: '), 'Settings → Import & export → Export. Unzip and drop the .ics files here. Or open a calendar’s settings and copy its “Secret address in iCal format”, download it in your browser, then import.'),
           h('li', {}, h('b', {}, 'Apple Calendar (Mac): '), 'select a calendar, then File → Export → Export…'),
-          h('li', {}, h('b', {}, 'Outlook: '), 'File → Save Calendar (desktop), or Settings → Calendar → Shared calendars → Publish a calendar, then open the ICS link and save it.'))));
+          h('li', {}, h('b', {}, 'Outlook: '), 'File → Save Calendar (desktop), or Settings → Calendar → Shared calendars → Publish a calendar, then open the ICS link and save it.')))));
   }
   pasteIcs() {
     modal((close) => {
@@ -1752,20 +2304,42 @@ class EventView {
   onCalsChanged() { this.busy = Cals.busyFor(this.M); this.paintMine(); this.drawCals(); }
 
   share() {
+    if (this.isSample) { toast('The sample can’t be shared. Start an event to get an invite link.'); return; }
     const id = this.ev.id;
     const url = `${location.origin}${location.pathname}#e-${id}`;
+    const canShare = typeof navigator.share === 'function' && Store.mode !== 'local';
     modal((close) => {
-      const inp = h('input', { class: 'input', id: 'shareUrl', readonly: true, value: url });
+      const inp = h('input', { class: 'input', id: 'shareUrl', readonly: true, value: url, 'aria-label': 'Invite link' });
       inp.addEventListener('focus', () => inp.select());
       return [h('h3', {}, 'Invite people'), h('p', {}, Store.mode === 'local' ? 'This copy has no shared backend, so the link only works in this browser. Deploy with the Cloudflare backend to share it.' : 'Anyone with this link can add their times. No account needed, and responses appear within a few seconds.'),
         h('div', { class: 'copyline' }, inp, h('button', { class: 'btn accent', type: 'button', onClick: async () => { if (await copyText(url, 'Invite link copied')) close(); else { inp.select(); toast('Press Ctrl+C or ⌘C to copy'); } } }, 'Copy')),
-        h('div', { class: 'acts' }, h('button', { class: 'btn ghost', type: 'button', onClick: close }, 'Close'))];
+        h('div', { class: 'acts' },
+          canShare ? h('button', { class: 'btn', type: 'button', onClick: async () => { try { await navigator.share({ title: this.ev.title, text: `Add your times for “${this.ev.title}” on Overlap`, url }); close(); } catch (e) { if (e?.name !== 'AbortError') toast('Sharing didn’t work here. Copy the link instead.'); } } }, icon('share'), 'Share…') : null,
+          h('button', { class: 'btn ghost', type: 'button', onClick: close }, 'Close'))];
     });
+  }
+  exportCsv() {
+    const all = this.allPeople(), { R, C, slot } = this.M, tz = this.ev.tz;
+    // names and notes come from other people: keep a spreadsheet from running them as formulas
+    const q = (v) => { if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+    const head = ['Day', 'Start', 'End', `Time zone`, 'Available', 'If needed', 'Available (names)', 'If needed (names)'];
+    const rows = [head];
+    for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) {
+      const i = c * R + r, s = slot[i];
+      const yes = all.filter((p) => p.avail.has(s)), may = all.filter((p) => !p.avail.has(s) && p.maybe.has(s));
+      const day = this.ev.mode === 'week' ? WDL[weekday(this.ev.dates[c])] : this.ev.dates[c];
+      rows.push([day, fmtMin(this.ev.startMin + r * 15), fmtMin(this.ev.startMin + r * 15 + 15), tz, String(yes.length), String(may.length), yes.map(personName).join('; '), may.map(personName).join('; ')]);
+    }
+    rows.push([], ['Person', 'Note', 'Hours available', 'Hours if needed', 'Must attend']);
+    const req = new Set(this.ev.required);
+    for (const p of all) rows.push([personName(p), p.note || '', String(p.avail.size / 4), String(p.maybe.size / 4), req.has(p.uid) ? 'yes' : '']);
+    download(`${slug(this.ev.title)}-responses.csv`, '\ufeff' + rows.map((r) => r.map((v) => q(String(v))).join(',')).join('\r\n'), 'text/csv');
+    toast(`Downloaded responses from ${all.length} ${all.length === 1 ? 'person' : 'people'}`);
   }
   confirmDelete() {
     modal((close) => [h('h3', {}, `Delete “${this.ev.title}”?`), h('p', {}, 'The event and its heatmap disappear for everyone. This cannot be undone.'),
       h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onClick: close }, 'Keep it'),
-        h('button', { class: 'btn danger', type: 'button', onClick: async () => { try { await deleteEvent(this.ev.id); close(); go(''); toast('Event deleted'); } catch { toast('Could not delete. Only the organizer can.'); } } }, 'Delete event'))]);
+        h('button', { class: 'btn danger', type: 'button', onClick: async () => { try { await deleteEvent(this.ev.id); close(); go(''); toast('Event deleted'); } catch (e) { close(); toast(e.offline ? 'You’re offline. Try again when you’re connected.' : 'Could not delete. Only the organizer can.'); } } }, 'Delete event'))], { alert: true });
   }
 }
 
@@ -1799,29 +2373,248 @@ function showTip(kids, x, y) {
 function hideTip() { tip.classList.remove('on'); }
 window.addEventListener('scroll', hideTip, { passive: true });
 
+/* ---------------- preferences, shortcuts, backup ---------------- */
+function segPick(label, key, options, onChange) {
+  const box = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label });
+  const draw = () => box.replaceChildren(...options.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(Prefs[key] === v), 'aria-pressed': String(Prefs[key] === v), tabindex: Prefs[key] === v ? 0 : -1, onClick: () => { Prefs[key] = v; savePrefs(); draw(); box.querySelector('[aria-checked="true"]')?.focus(); onChange && onChange(); } }, t)));
+  box.addEventListener('keydown', (e) => {
+    const i = options.findIndex(([v]) => v === Prefs[key]);
+    const n = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!n) return; e.preventDefault();
+    Prefs[key] = options[(i + n + options.length) % options.length][0]; savePrefs(); draw(); box.querySelector('[aria-checked="true"]')?.focus(); onChange && onChange();
+  });
+  draw();
+  return box;
+}
+function showPrefs() {
+  let rerender = false;
+  const mark = () => { rerender = true; };
+  modal((close) => {
+    const done = close;
+    return [
+      h('h3', {}, 'Preferences'),
+      h('div', { class: 'prefs' },
+        h('div', { class: 'field' }, h('span', { class: 'lbl', id: 'pfTheme' }, 'Theme'), segPick('Theme', 'theme', [['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']])),
+        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Clock'), segPick('Clock', 'clock', [['auto', `Automatic (${H12_LOCALE ? '12-hour' : '24-hour'})`], ['12', '12-hour'], ['24', '24-hour']], mark)),
+        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Calendars start on'), segPick('Calendars start on', 'weekStart', [['auto', `Automatic (${localeWeekStart ? 'Monday' : 'Sunday'})`], ['sun', 'Sunday'], ['mon', 'Monday']], mark)),
+        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Motion'), segPick('Motion', 'motion', [['system', 'Match system'], ['reduce', 'Reduce motion']], mark)),
+        h('p', { class: 'muted' }, 'Preferences are kept in this browser.')),
+      h('div', { class: 'acts' }, h('button', { class: 'btn accent', type: 'button', onClick: done }, 'Done')),
+    ];
+  });
+  // apply clock and calendar changes when the dialog closes, however it closes
+  const bg = $$('.modal-bg').pop();
+  // (a New or Edit event form is left alone, so nothing typed is lost; it picks the change up next time)
+  new MutationObserver((_, obs) => { if (!bg.isConnected) { obs.disconnect(); if (rerender && route.name !== 'create' && route.name !== 'edit') { rerender = false; render(); } } }).observe(document.body, { childList: true });
+}
+function showKeys() {
+  const row = (keys, what) => [h('dt', {}, ...keys.flatMap((k, i) => [i ? ' ' : null, h('kbd', {}, k)])), h('dd', {}, what)];
+  modal((close) => [
+    h('h3', {}, 'Keyboard shortcuts'),
+    h('h4', { class: 'keys-h' }, 'Anywhere'),
+    h('dl', { class: 'keys' },
+      row(['N'], 'New event'), row([','], 'Preferences'), row(['?'], 'This list'), row(['Esc'], 'Close a dialog or menu')),
+    h('h4', { class: 'keys-h' }, 'On an event'),
+    h('dl', { class: 'keys' },
+      row(['1', '2', '3'], 'Paint Available, If needed, or Erase'),
+      row(['P'], 'Go to your grid'), row(['H'], 'Go to the heatmap'), row(['B'], 'Go to the best times'),
+      row(['←', '↑', '→', '↓'], 'Move around a grid'),
+      row(['Space'], 'Paint the current slot (or Enter)'),
+      row(['Shift', '+ arrows'], 'Paint as you move'),
+      row(['Home', 'End'], 'Start or end of the day'),
+      row(['PgUp', 'PgDn'], 'Up or down an hour'),
+      row(['T'], 'Switch between the event’s time zone and yours'),
+      row(['I'], 'Invite people'), row(['E'], 'Edit the event (organizer)')),
+    h('div', { class: 'acts' }, h('button', { class: 'btn accent', type: 'button', onClick: close }, 'Done')),
+  ], { wide: true });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if ($('.modal-bg') || menuEl) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const run = (fn) => { e.preventDefault(); fn(); };
+  if (k === '?') run(showKeys);
+  else if (k === 'n') run(() => go('new'));
+  else if (k === ',') run(showPrefs);
+  else if (E) {
+    if (k === '1' || k === '2' || k === '3') run(() => E.setPaintMode('ymn'[+k - 1]));
+    else if (k === 'p') run(() => { E.tab = 'you'; E.drawTabs(); E.mineScroll.focus(); });
+    else if (k === 'h') run(() => { E.tab = 'group'; E.drawTabs(); E.heatScroll.focus(); });
+    else if (k === 'b') run(() => { E.tab = 'best'; E.drawTabs(); (E.bestEl.querySelector('.bt') || E.durSel).focus(); });
+    else if (k === 't' && E.offset) run(() => E.setTzLocal(!E.showLocal));
+    else if (k === 'i' && !E.isSample) run(() => E.share());
+    else if (k === 'e' && isOrganizer(E.ev.id)) run(() => { if (isOffline() && !E.isSample) toast('You’re offline. Connect to edit the event.'); else go('edit-' + E.ev.id); });
+  }
+});
+
+/* Moving to another browser or device: everything that only lives here, in one file. */
+function backup() {
+  const data = {
+    app: 'overlap', kind: 'backup', version: 1, exportedAt: new Date().toISOString(), site: location.origin + location.pathname,
+    me: { pid: Ident.pid, token: Ident.token, name: Ident.name || '' },
+    organizerKeys: Admin, recent: Recent, calendars: Cals.list, allDayBusy: Cals.allDay,
+    localEvents: Store.mode === 'local' ? LS.get('overlap.local.v1', null) : null,
+  };
+  download(`overlap-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'application/json');
+  toast('Backup downloaded. Keep it private: it can edit your answers and manage your events.');
+}
+function restorePick() {
+  const inp = h('input', { type: 'file', accept: '.json,application/json', class: 'sr' });
+  inp.addEventListener('change', async () => {
+    const f = inp.files[0]; inp.remove(); if (!f) return;
+    let b; try { if (f.size > 20 * 1024 * 1024) throw 0; b = JSON.parse(await f.text()); } catch { toast('That file isn’t an Overlap backup.'); return; }
+    if (!b || b.app !== 'overlap' || b.kind !== 'backup' || !b.me || !/^p[a-z0-9]{6,24}$/.test(b.me.pid || '') || !/^[A-Za-z0-9]{16,64}$/.test(b.me.token || '')) { toast('That file isn’t an Overlap backup.'); return; }
+    const keys = Object.entries(b.organizerKeys || {}).filter(([id, t]) => /^[a-z0-9]{6,16}$/.test(id) && typeof t === 'string' && t.length <= 64);
+    const recent = (Array.isArray(b.recent) ? b.recent : []).filter((id) => typeof id === 'string' && /^[a-z0-9]{6,16}$/.test(id));
+    const cals = (Array.isArray(b.calendars) ? b.calendars : []).filter((c) => c && typeof c.id === 'string' && Array.isArray(c.items));
+    const other = b.me.pid !== Ident.pid;
+    modal((close) => [
+      h('h3', {}, 'Restore this backup?'),
+      h('p', {}, `From ${b.exportedAt ? new Date(b.exportedAt).toLocaleString() : 'an earlier backup'}: ${recent.length} event${recent.length === 1 ? '' : 's'}, organizer keys for ${keys.length}, and ${cals.length} calendar${cals.length === 1 ? '' : 's'}. They’re added to what this browser already has.`),
+      other ? h('p', {}, 'This browser will answer as the person in the backup' + (b.me.name ? ` (${b.me.name})` : '') + ', so you can change the answers you made on the other device.' + (Recent.length ? ' Answers already made in this browser can no longer be changed from it.' : '')) : null,
+      h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onClick: close }, 'Cancel'),
+        h('button', { class: 'btn accent', type: 'button', onClick: () => {
+          for (const [id, t] of keys) Admin[id] = t;
+          LS.set('overlap.admin.v1', Admin);
+          Recent = [...new Set([...Recent, ...recent, ...keys.map(([id]) => id)])].slice(0, 50); LS.set('overlap.recent.v1', Recent);
+          const have = new Set(Cals.list.map((c) => c.id));
+          for (const c of cals) if (!have.has(c.id)) Cals.list.push({ id: c.id, name: String(c.name || 'Calendar').slice(0, 60), color: String(c.color || CAL_COLORS[0]), on: c.on !== false, items: c.items.slice(0, 8000) });
+          if (typeof b.allDayBusy === 'boolean') Cals.allDay = b.allDayBusy;
+          Cals.save();
+          if (b.localEvents && Store.mode === 'local') {
+            const cur = LS.get('overlap.local.v1', { events: [], responses: [] });
+            const ids = new Set(cur.events.map((e) => e.id));
+            for (const e of b.localEvents.events || []) if (e && !ids.has(e.id)) cur.events.push(e);
+            cur.responses = [...new Map([...(b.localEvents.responses || []), ...(cur.responses || [])])];
+            LS.set('overlap.local.v1', cur);
+          }
+          if (other) LS.set('overlap.me.v1', { pid: b.me.pid, token: b.me.token, name: String(b.me.name || '').slice(0, 60) });
+          if (other) { LS.del('overlap.cache.v1'); LS.del('overlap.outbox.v1'); } // those answers belong to the old identity
+          close(); location.reload();
+        } }, 'Restore'))]);
+  });
+  document.body.append(inp); inp.click();
+}
+
+/* ---------------- install as an app ---------------- */
+let installEvt = null;
+const UA = navigator.userAgent;
+const IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const SAFARI = /Safari\//.test(UA) && !/Chrome\/|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(UA);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('Overlap is installed. Open it from your apps.'); });
+async function install() {
+  if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); try { await e.userChoice; } catch {} return; }
+  const share = h('svg', { viewBox: '0 0 24 24', width: 15, height: 15, style: 'vertical-align:-2px', 'aria-label': 'Share', html: '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' });
+  modal((close) => [h('h3', {}, 'Install Overlap'),
+    IOS ? h('ol', { class: 'steps' }, h('li', {}, 'Tap Share ', share, ' in Safari’s toolbar.'), h('li', {}, 'Choose Add to Home Screen.'), h('li', {}, 'Tap Add. Overlap opens from your Home Screen, full screen.'))
+      : SAFARI ? h('ol', { class: 'steps' }, h('li', {}, 'In the menu bar, choose File, then Add to Dock.'), h('li', {}, 'Click Add. Overlap opens from the Dock in its own window.'))
+      : h('p', {}, 'Use your browser’s Install button in the address bar, or its menu’s Install or Add to Home Screen item. In Firefox on a computer, installing isn’t available, but Overlap still works offline in the browser.'),
+    h('p', {}, 'Installed or not, Overlap opens without a connection once you’ve visited it, and shows the events you’ve opened.'),
+    h('div', { class: 'acts' }, h('button', { class: 'btn accent', type: 'button', onClick: close }, 'Done'))]);
+}
+
+function mainMenu(anchor) {
+  popMenu(anchor, [
+    { label: 'Preferences', icon: 'gear', kb: ',', fn: showPrefs },
+    { label: 'Keyboard shortcuts', icon: 'keys', kb: '?', fn: showKeys },
+    '-',
+    { label: 'Back up my events and keys', icon: 'down', fn: backup },
+    { label: 'Restore from a backup…', icon: 'up', fn: restorePick },
+    !standalone() && (installEvt || IOS || SAFARI) ? '-' : null,
+    !standalone() && (installEvt || IOS || SAFARI) ? { label: 'Install Overlap as an app', icon: 'install', fn: install } : null,
+  ], 'Overlap menu');
+}
+
+/* ---------------- offline support (service worker) ---------------- */
+// On localhost the worker is used only with ?sw=1 (remembered), so local testing never shows stale copies. ?sw=0 turns it off anywhere.
+const SW_LOCAL = /^(localhost|127(?:\.\d+){3}|\[::1\])$/.test(location.hostname) || location.hostname.endsWith('.localhost');
+function wantSW() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('sw') === '0') { LS.set('overlap.sw', '0'); return false; }
+  if (q.get('sw') === '1') { LS.set('overlap.sw', '1'); return true; }
+  const v = LS.get('overlap.sw', null);
+  return v === '0' ? false : !SW_LOCAL || v === '1';
+}
+let swReload = false;
+async function setupSW() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext || !/^https?:$/.test(location.protocol)) return;
+  const scope = new URL('./', location.href).href, script = scope + 'sw.js';
+  if (!wantSW()) {
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope === scope && [r.active, r.waiting, r.installing].some((w) => w && w.scriptURL.split('?')[0] === script)) await r.unregister(); } catch {}
+    try { for (const k of await caches.keys()) if (k.startsWith('overlap-')) await caches.delete(k); } catch {}
+    return;
+  }
+  const first = !navigator.serviceWorker.controller;
+  let reg;
+  try { reg = await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }); } catch { return; }
+  const track = (w) => {
+    if (!w) return;
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w);
+      if (w.state === 'activated' && first && !LS.get('overlap.sw.ready', false)) { LS.set('overlap.sw.ready', true); toast('Overlap is ready to work offline.'); }
+    });
+  };
+  if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+  track(reg.installing);
+  reg.addEventListener('updatefound', () => track(reg.installing));
+  // fonts loaded before the worker took over aren't in its cache yet: ask it to fetch them
+  navigator.serviceWorker.ready.then((r) => { try { r.active?.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map((x) => x.name).filter((n) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(n)) }); } catch {} });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (swReload) { swReload = false; location.reload(); } });
+  let last = Date.now();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - last > 30 * 60000) { last = Date.now(); reg.update().catch(() => {}); } });
+}
+function showUpdate(w) {
+  if ($('.upd')) return;
+  const bar = h('div', { class: 'upd', role: 'status' },
+    h('p', {}, 'A new version of Overlap is ready.'),
+    h('button', { class: 'btn accent sm', type: 'button', onClick: () => { if (E && E.dirty) E.flush(); swReload = true; w.postMessage({ type: 'skip-waiting' }); bar.remove(); } }, 'Reload'),
+    h('button', { class: 'ib', type: 'button', 'aria-label': 'Later', html: ICON.x, onClick: () => bar.remove() }));
+  document.body.append(bar);
+}
+
 /* ---------------- boot ---------------- */
+async function detectMode() {
+  try {
+    const ok = await api('/health');
+    if (!ok?.ok) throw new Error('no backend');
+    Store.mode = 'live';
+    if (!LS.get('overlap.live.v1', false)) LS.set('overlap.live.v1', true);
+  } catch (e) {
+    // The API has answered here before, so a failure now (no network, a server error, a Wi-Fi sign-in page) is temporary.
+    if ((e.offline || LS.get('overlap.live.v1', false)) && location.protocol !== 'file:') {
+      // The page loaded but the API didn't answer: this device is offline (or the network is flaky).
+      Store.mode = 'offline';
+      for (const id of Recent) Cache.restore(id);
+      scheduleReconnect(8000);
+      return;
+    }
+    Store.mode = 'local';
+    const saved = LS.get('overlap.local.v1', { events: [], responses: [] });
+    for (const ev of saved.events || []) { const c = cleanEvent(ev.id, ev); if (c) Store.events.set(c.id, c); }
+    for (const [k, v] of saved.responses || []) Store.responses.set(k, v);
+  }
+}
 async function boot() {
+  applyPrefs();
   Store.me.id = Ident.pid;
   Store.sample = buildSample();
   $('#tzChip').textContent = `${tzCity(LOCAL_TZ)} · ${tzShort(LOCAL_TZ)}`;
   $('#brand').addEventListener('click', () => go(''));
   $('#newBtn').addEventListener('click', () => go('new'));
+  $('#menuBtn').addEventListener('click', (e) => mainMenu(e.currentTarget));
+  $('.skip').addEventListener('click', (e) => { e.preventDefault(); const t = $('#view h1') || $('#view'); if (t !== $('#view')) t.tabIndex = -1; t.focus(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyPrefs);
   route = parseHash(location.hash);
   render();
 
-  Store.me.id = Ident.pid;
-  try {
-    const ok = await api('/health');
-    if (!ok?.ok) throw new Error('no backend');
-    Store.mode = 'live';
-  } catch {
-    Store.mode = 'local';
-    const saved = LS.get('overlap.local.v1', { events: [], responses: [] });
-    for (const e of saved.events || []) { const ev = cleanEvent(e.id, e); if (ev) Store.events.set(ev.id, ev); }
-    for (const [k, v] of saved.responses || []) Store.responses.set(k, v);
-  }
-  if (route.name === 'event') loadEvent(route.id); else if (route.name === 'home') loadRecent();
+  await detectMode();
+  if (isLive() && Outbox.size) await Outbox.flush();
+  if (route.name === 'event' || route.name === 'edit') loadEvent(route.id); else if (route.name === 'home') loadRecent();
   emit();
+  setupSW();
 }
 boot();
 })();

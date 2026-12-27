@@ -5,9 +5,12 @@
 //   GET    /api/events?ids=a,b,c                    → summaries for the home list
 //   POST   /api/events                              → create; returns { id, adminToken, event }
 //   GET    /api/events/:id                          → { event, responses }
-//   PATCH  /api/events/:id        (X-Admin-Token)   → organizer edits (lock in, must-attend, details)
+//   PATCH  /api/events/:id        (X-Admin-Token)   → organizer edits (lock in, must-attend, details,
+//                                                     dates and daily window; not the time zone or date type)
 //   DELETE /api/events/:id        (X-Admin-Token)   → delete event and its responses
 //   PUT    /api/events/:id/responses/:pid (X-Token) → save one person's availability
+//   DELETE /api/events/:id/responses/:pid           → remove one response: its own browser (X-Token)
+//                                     or the organizer (X-Admin-Token)
 //
 // There are no accounts. Each browser makes a random participant id and a secret
 // token; the first save for a participant stores a hash of the token, and later
@@ -178,7 +181,9 @@ export async function onRequest({ request, env, params }) {
         const patch = await readBody(request);
         const current = JSON.parse(auth.row.data);
         const merged = { ...current };
-        for (const k of ['title', 'notes', 'duration', 'final', 'required']) if (k in patch) merged[k] = patch[k];
+        // Responses are stored as absolute 15-minute slots, so changing the dates or the daily window
+        // keeps everyone's answers; times outside the new grid are simply not shown.
+        for (const k of ['title', 'notes', 'duration', 'final', 'required', 'dates', 'startMin', 'endMin']) if (k in patch) merged[k] = patch[k];
         const ev = cleanEvent(merged);
         ev.createdAt = current.createdAt;
         await db.prepare('UPDATE events SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(ev), Date.now(), id).run();
@@ -199,9 +204,19 @@ export async function onRequest({ request, env, params }) {
 
     // /api/events/:id/responses/:pid
     if (seg.length === 4 && seg[2] === 'responses') {
-      if (method !== 'PUT') return fail('Method not allowed.', 405);
       const pid = seg[3];
       if (!PID_RE.test(pid)) return fail('Invalid participant.', 400);
+      if (method === 'DELETE') {
+        const row = await db.prepare('SELECT token_hash FROM responses WHERE event_id = ? AND pid = ?').bind(id, pid).first();
+        if (!row) return json({ ok: true });
+        const token = request.headers.get('x-token') || '';
+        let allowed = TOKEN_RE.test(token) && (await sha256(token)) === row.token_hash;
+        if (!allowed && request.headers.get('x-admin-token')) allowed = !(await requireAdmin(db, request, id)).status;
+        if (!allowed) return fail('Only that person or the organizer can remove this response.', 403);
+        await db.prepare('DELETE FROM responses WHERE event_id = ? AND pid = ?').bind(id, pid).run();
+        return json({ ok: true });
+      }
+      if (method !== 'PUT') return fail('Method not allowed.', 405);
       const token = request.headers.get('x-token') || '';
       if (!TOKEN_RE.test(token)) return fail('Missing participant token.', 401);
       const ev = await db.prepare('SELECT 1 AS ok FROM events WHERE id = ?').bind(id).first();
