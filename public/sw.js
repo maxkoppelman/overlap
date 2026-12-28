@@ -12,7 +12,7 @@
    Bump VERSION on every release: open copies then show "A new version of Overlap is ready" with a Reload button.
    Cache names all start with "overlap-", so they never collide with the other apps on the same origin. */
 'use strict';
-const VERSION = '2026-12-27.1';
+const VERSION = '2026-12-27.2';
 const SHELL = 'overlap-shell-' + VERSION;
 const FONTS = 'overlap-fonts-v1';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

@@ -36,12 +36,13 @@ try { const p = JSON.parse(localStorage.getItem('overlap.prefs.v1') || '{}') || 
   --line-strong: #B7C1CC;
   --ink: #111820;
   --ink-2: #47525F;
-  --ink-3: #7A8593;
-  --accent: #0B8A7A;
+  --ink-3: #5F6B7A;
+  --field-line: #848F9C;
+  --accent: #087A6C;
   --accent-strong: #076B5F;
   --accent-ink: #FFFFFF;
   --accent-soft: #D3EEE9;
-  --maybe: #E39B2F;
+  --maybe: #B5730F;
   --maybe-soft: #FAEACF;
   --busy: #8F99A6;
   --danger: #C2412D;
@@ -58,7 +59,7 @@ try { const p = JSON.parse(localStorage.getItem('overlap.prefs.v1') || '{}') || 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0C1015; --surface: #141A21; --surface-2: #1B232C; --cell: #10161C;
-    --line: #232D38; --line-strong: #3A4757; --ink: #E7ECF1; --ink-2: #A9B4C0; --ink-3: #788493;
+    --line: #232D38; --line-strong: #3A4757; --ink: #E7ECF1; --ink-2: #A9B4C0; --ink-3: #8A96A4; --field-line: #627387;
     --accent: #2CC3AC; --accent-strong: #5FD9C6; --accent-ink: #04201C; --accent-soft: #10362F;
     --maybe: #F0B457; --maybe-soft: #3A2C13; --busy: #5F6A77; --danger: #F07A63; --danger-soft: #3C1D17;
     --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px -14px rgb(0 0 0 / .7);
@@ -67,7 +68,7 @@ try { const p = JSON.parse(localStorage.getItem('overlap.prefs.v1') || '{}') || 
 }
 :root[data-theme="dark"] {
   --bg: #0C1015; --surface: #141A21; --surface-2: #1B232C; --cell: #10161C;
-  --line: #232D38; --line-strong: #3A4757; --ink: #E7ECF1; --ink-2: #A9B4C0; --ink-3: #788493;
+  --line: #232D38; --line-strong: #3A4757; --ink: #E7ECF1; --ink-2: #A9B4C0; --ink-3: #8A96A4; --field-line: #627387;
   --accent: #2CC3AC; --accent-strong: #5FD9C6; --accent-ink: #04201C; --accent-soft: #10362F;
   --maybe: #F0B457; --maybe-soft: #3A2C13; --busy: #5F6A77; --danger: #F07A63; --danger-soft: #3C1D17;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px -14px rgb(0 0 0 / .7);
@@ -183,7 +184,7 @@ p { margin: 0; }
 /* ---------- Forms ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field > label, .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
-.input, select.input, textarea.input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.input, select.input, textarea.input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--field-line); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
 .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 textarea.input { resize: vertical; min-height: 64px; }
 .input.title-in { font-family: var(--font-display); font-size: 26px; font-weight: 700; padding: 10px 14px; letter-spacing: -0.02em; }
@@ -211,7 +212,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 .mcal button:hover { background: var(--surface-2); }
 .mcal button.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .mcal button.today { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
-.mcal button.past { opacity: .35; }
+.mcal button.past { color: var(--ink-3); }
 .mcal button.out { visibility: hidden; }
 .summary { font-size: 14px; color: var(--ink-2); padding: 14px 16px; border-radius: 12px; background: var(--surface-2); }
 .summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -219,7 +220,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 @media (max-width: 900px) { .create { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Event ---------- */
-.back { font-size: 13px; font-weight: 600; color: var(--ink-3); background: none; border: 0; cursor: pointer; padding: 0; display: inline-flex; gap: 6px; align-items: center; }
+.back { font-size: 13px; font-weight: 600; color: var(--ink-3); background: none; border: 0; cursor: pointer; padding: 6px 0; display: inline-flex; gap: 6px; align-items: center; }
 .back:hover { color: var(--ink); }
 .ev-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
 .ev-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -317,7 +318,8 @@ textarea.input { resize: vertical; min-height: 64px; }
 .lst { display: flex; flex-direction: column; gap: 2px; }
 .person { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 10px; transition: background-color .15s, opacity .2s; }
 .person:hover { background: var(--surface-2); }
-.person.off { opacity: .45; }
+.person.off > :first-child { opacity: .45; }
+.person.off .nm { color: var(--ink-3); }
 .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; flex: none; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
 .person .nm { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -350,6 +352,7 @@ details.how ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: va
 .bt { border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 10px; cursor: pointer; transition: border-color .15s, background-color .15s, transform .15s; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
 .bt:hover, .bt.sel { border-color: var(--ink); }
 .bt.sel { background: var(--surface-2); }
+.bt .pick { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
 .bt .rk { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
 .bt .when { font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1.2; }
 .bt .bar2 { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: flex; }
@@ -397,7 +400,8 @@ details.how ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: va
 /* ---------- Menus ---------- */
 .menu { position: fixed; z-index: 75; min-width: 230px; max-width: calc(100vw - 16px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 .menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--ink); }
-.menu button:hover, .menu button:focus-visible { background: var(--surface-2); outline: none; }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-2); }
+.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .menu button[disabled] { opacity: .45; cursor: not-allowed; }
 .menu button.danger { color: var(--danger); }
 .menu button svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
@@ -630,7 +634,7 @@ const LS = {
 };
 
 /* ---------------- preferences ---------------- */
-const Prefs = Object.assign({ theme: 'system', clock: 'auto', weekStart: 'auto', motion: 'system' }, LS.get('overlap.prefs.v1', {}));
+const Prefs = Object.assign({ theme: 'system', clock: 'auto', weekStart: 'auto', motion: 'system', keys: 'on' }, LS.get('overlap.prefs.v1', {}));
 const localeWeekStart = (() => { try { const l = new Intl.Locale(navigator.language || 'en-US'); const wi = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; return wi && wi.firstDay === 1 ? 1 : 0; } catch { return 0; } })();
 const weekStart = () => (Prefs.weekStart === 'mon' ? 1 : Prefs.weekStart === 'sun' ? 0 : localeWeekStart);
 const reducedMotion = () => Prefs.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1355,7 +1359,10 @@ function renderHome(v) {
     }
   };
   paintDemo();
-  if (!reducedMotion()) homeTimer = setInterval(() => { if (document.visibilityState === 'visible') paintDemo(); }, 2400);
+  const tick = () => { if (document.visibilityState === 'visible') paintDemo(); };
+  if (!reducedMotion()) homeTimer = setInterval(tick, 2400);
+  // 2.2.2: the demo keeps changing, so it can be paused
+  const pauseBtn = reducedMotion() ? null : h('button', { class: 'back', type: 'button', style: 'margin-left:auto', onClick: () => { const paused = !!homeTimer; clearInterval(homeTimer); homeTimer = paused ? null : setInterval(tick, 2400); pauseBtn.textContent = paused ? 'Play animation' : 'Pause animation'; } }, 'Pause animation');
 
   v.append(
     h('section', { class: 'hero' },
@@ -1369,7 +1376,7 @@ function renderHome(v) {
       h('div', { class: 'hero-demo' },
         h('div', { class: 'demo-top' }, h('b', {}, 'Everyone, this week'), h('span', { class: 'mono' }, `${fmtMin(540, true)} – ${fmtMin(900, true)} · 15 min`)),
         demo,
-        h('div', { class: 'demo-legend' }, h('span', {}, '0 free'), h('span', { class: 'scale' }), h('span', {}, 'all free'))),
+        h('div', { class: 'demo-legend' }, h('span', {}, '0 free'), h('span', { class: 'scale' }), h('span', {}, 'all free'), pauseBtn)),
     ),
     h('div', { class: 'section-h' }, h('h2', {}, 'Your events'), h('span', { class: 'muted', id: 'evcount' })),
     h('div', { id: 'evbox', 'aria-live': 'polite' }),
@@ -1477,7 +1484,7 @@ function renderCreate(v, editId) {
     const lead = (weekday(first) - ws + 7) % 7;
     const grid = h('div', { class: 'mcal', role: 'group', 'aria-label': 'Dates' });
     order.forEach((x) => grid.append(h('span', { class: 'wd', 'aria-hidden': 'true' }, 'SMTWTFS'[x])));
-    for (let i = 0; i < lead; i++) grid.append(h('button', { class: 'out', type: 'button', tabindex: -1, 'aria-hidden': 'true' }));
+    for (let i = 0; i < lead; i++) grid.append(h('span', { class: 'out', 'aria-hidden': 'true' }));
     for (let d = 1; d <= dim; d++) {
       const ds = dstr(view.y, view.m, d);
       const b = h('button', { type: 'button', class: [st.dates.has(ds) ? 'on' : '', ds === today ? 'today' : '', ds < today ? 'past' : ''].join(' '), 'aria-pressed': String(st.dates.has(ds)), 'aria-label': fmtDay(ds, { weekday: 'long', month: 'long', day: 'numeric' }) + (ds === today ? ', today' : '') }, d);
@@ -1525,7 +1532,8 @@ function renderCreate(v, editId) {
   const submit = async () => {
     drawSummary();
     const t = title.value.trim();
-    if (!t) { err.textContent = 'Give the event a name so people recognise it.'; title.focus(); return; }
+    title.removeAttribute('aria-invalid');
+    if (!t) { err.textContent = 'Give the event a name so people recognise it.'; title.setAttribute('aria-invalid', 'true'); title.focus(); return; }
     if (st.endMin <= st.startMin) { err.textContent = 'The end time needs to be after the start time.'; endSel.focus(); return; }
     if (st.duration > st.endMin - st.startMin) { err.textContent = 'The meeting is longer than the daily time window. Widen the window or shorten the meeting.'; return; }
     let dates;
@@ -1674,7 +1682,7 @@ class EventView {
       h('div', { class: 'toolbar' }, this.paintSeg, tools),
       this.mineScroll,
       h('p', { class: 'muted', id: 'mineKeys', style: 'font-size:12px;margin-top:-6px' }, COARSE
-        ? 'Drag across the cells to paint. To scroll the grid, drag the times on the left.'
+        ? 'Drag across the cells to paint. To scroll the grid, drag the times on the left. With a keyboard, use the arrow keys and Space.'
         : 'Drag to paint, or use the arrow keys and Space. Hold Shift with the arrows to paint as you move. 1, 2 and 3 pick Available, If needed and Erase.'),
       h('div', { class: 'field' }, h('label', { for: 'noteIn' }, 'Note'), note),
       this.calEl);
@@ -1892,6 +1900,7 @@ class EventView {
     // Home/End jump to the start or end of the day, Page Up/Down move an hour
     this.mineScroll.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Escape') { hideTip(); return; }
       const { R, C } = this.M; let c = Math.floor(this.cur / R), r = this.cur % R;
       const paintHere = (i) => { const cur = this.cellVal(i); this.setCell(i, this.mode === 'n' ? 'n' : cur === this.mode && !e.shiftKey ? 'n' : this.mode); };
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); paintHere(this.cur); this.paintMine(); this.queueSave(); this.announceMine(); return; }
@@ -2111,17 +2120,17 @@ class EventView {
       const s = this.M.slot[b.c * this.M.R + b.r] * SLOT, e = s + b.k * SLOT;
       const whoTxt = b.full.length === N ? 'Everyone can make it' : [`${b.full.length} of ${N} available`, b.maybe.length ? `${b.maybe.map(personName).join(', ')} if needed` : null, b.out.length && b.out.length <= 3 ? `missing ${b.out.map(personName).join(', ')}` : null].filter(Boolean).join(' · ');
       const isFinal = this.ev.final && this.ev.final.start === Math.round(s / SLOT) && this.ev.final.len === b.k;
-      const li = h('li', { class: 'bt' + (idx === this.pickIdx ? ' sel' : ''), style: { '--i': String(idx) }, tabindex: 0, 'data-fk': `bt-${b.c}-${b.r}`, 'aria-label': `${idx === 0 ? 'Top pick' : `Number ${idx + 1}`}: ${this.dayLabelFor(b.c * this.M.R)}, ${fmtRange(s, e, this.displayTz)}. ${whoTxt}${isFinal ? '. Locked in' : ''}` },
-        h('span', { class: 'rk' }, idx === 0 ? 'Top pick' : `#${idx + 1}`),
-        h('span', { class: 'when' }, `${this.dayLabelFor(b.c * this.M.R)} · ${fmtRange(s, e, this.displayTz)}`),
-        h('span', { class: 'bar2', 'aria-hidden': 'true' }, h('i', { style: { width: (b.full.length / N) * 100 + '%' } }), h('i', { class: 'mb', style: { width: (b.maybe.length / N) * 100 + '%' } })),
-        h('span', { class: 'who' }, whoTxt),
+      const li = h('li', { class: 'bt' + (idx === this.pickIdx ? ' sel' : ''), style: { '--i': String(idx) } },
+        h('button', { class: 'pick', type: 'button', 'data-fk': `bt-${b.c}-${b.r}`, 'aria-pressed': String(idx === this.pickIdx), 'aria-label': `${idx === 0 ? 'Top pick' : `Number ${idx + 1}`}: ${this.dayLabelFor(b.c * this.M.R)}, ${fmtRange(s, e, this.displayTz)}. ${whoTxt}${isFinal ? '. Locked in' : ''}` },
+          h('span', { class: 'rk' }, idx === 0 ? 'Top pick' : `#${idx + 1}`),
+          h('span', { class: 'when' }, `${this.dayLabelFor(b.c * this.M.R)} · ${fmtRange(s, e, this.displayTz)}`),
+          h('span', { class: 'bar2', 'aria-hidden': 'true' }, h('i', { style: { width: (b.full.length / N) * 100 + '%' } }), h('i', { class: 'mb', style: { width: (b.maybe.length / N) * 100 + '%' } })),
+          h('span', { class: 'who' }, whoTxt)),
         h('span', { class: 'acts' },
           isFinal ? h('span', { class: 'pill ok' }, 'Locked in') :
           isOrganizer(this.ev.id) ? h('button', { class: 'btn sm', type: 'button', 'data-fk': `lk-${b.c}-${b.r}`, onClick: (ev) => { ev.stopPropagation(); this.lockIn(b); } }, icon('lock'), 'Lock in') : null));
-      const sel = () => { this.pickIdx = idx; $$('.bt', this.bestEl).forEach((x, j) => x.classList.toggle('sel', j === idx)); this.drawPick(true); };
+      const sel = () => { this.pickIdx = idx; $$('.bt', this.bestEl).forEach((x, j) => { x.classList.toggle('sel', j === idx); x.querySelector('.pick')?.setAttribute('aria-pressed', String(j === idx)); }); this.drawPick(true); };
       li.addEventListener('click', sel);
-      li.addEventListener('keydown', (k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); sel(); } });
       this.bestEl.append(li);
     });
     if (focusKey) this.bestEl.querySelector(`[data-fk="${focusKey}"]`)?.focus({ preventScroll: true });
@@ -2256,7 +2265,7 @@ class EventView {
 
   drawCals() {
     const box = this.calEl; box.replaceChildren();
-    const file = h('input', { type: 'file', id: 'icsFile', accept: '.ics,text/calendar', multiple: true, class: 'sr' });
+    const file = h('input', { type: 'file', id: 'icsFile', accept: '.ics,text/calendar', multiple: true, class: 'sr', tabindex: -1, 'aria-hidden': 'true' });
     const readFiles = async (files) => {
       for (const f of files) {
         if (f.size > 15 * 1024 * 1024) { toast(`${f.name} is larger than 15 MB`); continue; }
@@ -2268,7 +2277,7 @@ class EventView {
     file.addEventListener('change', () => { readFiles([...file.files]); file.value = ''; });
     const drop = h('div', { class: 'drop' },
       h('p', {}, 'Drop .ics exports from Google, Apple or Outlook here. Busy time is hatched on your grid. Calendars stay in this browser; only what you paint is shared.'),
-      h('label', { class: 'btn sm', for: 'icsFile', tabindex: 0, onKeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } } }, icon('up'), 'Import .ics'),
+      h('button', { class: 'btn sm', type: 'button', onClick: () => file.click() }, icon('up'), 'Import .ics'),
       h('button', { class: 'btn sm ghost', type: 'button', onClick: () => this.pasteIcs() }, 'Paste text'), file);
     ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -2295,8 +2304,10 @@ class EventView {
     modal((close) => {
       const ta = h('textarea', { class: 'input mono', id: 'icsPaste', rows: 8, placeholder: 'BEGIN:VCALENDAR…', style: 'font-size:12px' });
       const nm = h('input', { class: 'input', id: 'icsName', placeholder: 'Calendar name (optional)' });
-      const er = h('p', { class: 'err' });
-      return [h('h3', {}, 'Paste calendar text'), h('p', {}, 'Paste the contents of an .ics file. It is read here and never uploaded.'), nm, ta, er,
+      const er = h('p', { class: 'err', role: 'alert' });
+      return [h('h3', {}, 'Paste calendar text'), h('p', {}, 'Paste the contents of an .ics file. It is read here and never uploaded.'),
+        h('label', { class: 'sr', for: 'icsName' }, 'Calendar name (optional)'), nm,
+        h('label', { class: 'sr', for: 'icsPaste' }, 'Calendar text'), ta, er,
         h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onClick: close }, 'Cancel'),
           h('button', { class: 'btn accent', type: 'button', onClick: () => { try { const r = Cals.add(ta.value, nm.value.trim() || 'Pasted calendar'); close(); toast(`Imported ${r.name}: ${r.count} busy blocks`); this.onCalsChanged(); } catch (e) { er.textContent = e.message; } } }, 'Import'))];
     });
@@ -2376,7 +2387,7 @@ window.addEventListener('scroll', hideTip, { passive: true });
 /* ---------------- preferences, shortcuts, backup ---------------- */
 function segPick(label, key, options, onChange) {
   const box = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': label });
-  const draw = () => box.replaceChildren(...options.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(Prefs[key] === v), 'aria-pressed': String(Prefs[key] === v), tabindex: Prefs[key] === v ? 0 : -1, onClick: () => { Prefs[key] = v; savePrefs(); draw(); box.querySelector('[aria-checked="true"]')?.focus(); onChange && onChange(); } }, t)));
+  const draw = () => box.replaceChildren(...options.map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(Prefs[key] === v), tabindex: Prefs[key] === v ? 0 : -1, onClick: () => { Prefs[key] = v; savePrefs(); draw(); box.querySelector('[aria-checked="true"]')?.focus(); onChange && onChange(); } }, t)));
   box.addEventListener('keydown', (e) => {
     const i = options.findIndex(([v]) => v === Prefs[key]);
     const n = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -2398,6 +2409,7 @@ function showPrefs() {
         h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Clock'), segPick('Clock', 'clock', [['auto', `Automatic (${H12_LOCALE ? '12-hour' : '24-hour'})`], ['12', '12-hour'], ['24', '24-hour']], mark)),
         h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Calendars start on'), segPick('Calendars start on', 'weekStart', [['auto', `Automatic (${localeWeekStart ? 'Monday' : 'Sunday'})`], ['sun', 'Sunday'], ['mon', 'Monday']], mark)),
         h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Motion'), segPick('Motion', 'motion', [['system', 'Match system'], ['reduce', 'Reduce motion']], mark)),
+        h('div', { class: 'field' }, h('span', { class: 'lbl' }, 'Single-key shortcuts'), segPick('Single-key shortcuts', 'keys', [['on', 'On'], ['off', 'Off']])),
         h('p', { class: 'muted' }, 'Preferences are kept in this browser.')),
       h('div', { class: 'acts' }, h('button', { class: 'btn accent', type: 'button', onClick: done }, 'Done')),
     ];
@@ -2431,6 +2443,7 @@ function showKeys() {
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if ($('.modal-bg') || menuEl) return;
+  if (Prefs.keys === 'off' && e.key.length === 1) return;
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const run = (fn) => { e.preventDefault(); fn(); };
@@ -2441,7 +2454,7 @@ document.addEventListener('keydown', (e) => {
     if (k === '1' || k === '2' || k === '3') run(() => E.setPaintMode('ymn'[+k - 1]));
     else if (k === 'p') run(() => { E.tab = 'you'; E.drawTabs(); E.mineScroll.focus(); });
     else if (k === 'h') run(() => { E.tab = 'group'; E.drawTabs(); E.heatScroll.focus(); });
-    else if (k === 'b') run(() => { E.tab = 'best'; E.drawTabs(); (E.bestEl.querySelector('.bt') || E.durSel).focus(); });
+    else if (k === 'b') run(() => { E.tab = 'best'; E.drawTabs(); (E.bestEl.querySelector('.bt .pick') || E.durSel).focus(); });
     else if (k === 't' && E.offset) run(() => E.setTzLocal(!E.showLocal));
     else if (k === 'i' && !E.isSample) run(() => E.share());
     else if (k === 'e' && isOrganizer(E.ev.id)) run(() => { if (isOffline() && !E.isSample) toast('You’re offline. Connect to edit the event.'); else go('edit-' + E.ev.id); });
@@ -2507,7 +2520,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 window.addEventListener('appinstalled', () => { installEvt = null; toast('Overlap is installed. Open it from your apps.'); });
 async function install() {
   if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); try { await e.userChoice; } catch {} return; }
-  const share = h('svg', { viewBox: '0 0 24 24', width: 15, height: 15, style: 'vertical-align:-2px', 'aria-label': 'Share', html: '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' });
+  const share = h('svg', { viewBox: '0 0 24 24', width: 15, height: 15, style: 'vertical-align:-2px', role: 'img', 'aria-label': 'Share', html: '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' });
   modal((close) => [h('h3', {}, 'Install Overlap'),
     IOS ? h('ol', { class: 'steps' }, h('li', {}, 'Tap Share ', share, ' in Safari’s toolbar.'), h('li', {}, 'Choose Add to Home Screen.'), h('li', {}, 'Tap Add. Overlap opens from your Home Screen, full screen.'))
       : SAFARI ? h('ol', { class: 'steps' }, h('li', {}, 'In the menu bar, choose File, then Add to Dock.'), h('li', {}, 'Click Add. Overlap opens from the Dock in its own window.'))
